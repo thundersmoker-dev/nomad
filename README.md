@@ -98,8 +98,11 @@ The server speaks streamable HTTP MCP at `/mcp` and exposes exactly these twelve
   deploy (docs/DEPLOY.md) or run `cloudflared tunnel --url http://localhost:8000`, then add `https://<host>/mcp`.
 - Any other client: point it at `/mcp` over streamable HTTP.
 
-Without a session token each MCP connection gets its own sandbox (keyed by `mcp-session-id`) with a zero budget:
-call `update_profile(budget_inr=50000)` first. Because a general chat client has no trusted voice shell, a
+Without a bearer token, connect with the standard `initialize` handshake so the server can issue an
+`Mcp-Session-Id` and keep the same trip across tool calls. Clients that auto-negotiate can fall back to this
+handshake. For a client pinned to stateless mode, create a session with `POST /api/voice/session` and pass its
+`mcp_token` as an `Authorization: Bearer` header. A new trip starts with a zero budget, so call
+`update_profile(budget_inr=50000)` before placing a hold. Because a general chat client has no trusted voice shell, a
 confirmation works through MCP elicitation if the client supports it; otherwise commits return
 `CONFIRMATION_REQUIRED`. Set `ALLOW_UNVERIFIED_CONFIRMATION=true` only for demos with such a client; receipts then
 say `(confirmation: unverified)`.

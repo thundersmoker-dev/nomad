@@ -71,7 +71,8 @@ def live() -> Live:
 
 @asynccontextmanager
 async def connect(
-    live: Live, *, bearer: str | None = None, elicit: Callable[[str], bool | None] | None = None
+    live: Live, *, bearer: str | None = None, elicit: Callable[[str], bool | None] | None = None,
+    mode: str = "legacy",
 ) -> AsyncIterator[Client]:
     """An MCP client; `elicit` answers a question with True/False, or None to decline to answer."""
     headers = {"Authorization": f"Bearer {bearer}"} if bearer else {}
@@ -84,7 +85,7 @@ async def connect(
 
     async with httpx2.AsyncClient(headers=headers) as http:
         transport = streamable_http_client(live.mcp_url, http_client=http)
-        async with Client(transport, mode="legacy", elicitation_callback=on_elicit if elicit else None) as client:
+        async with Client(transport, mode=mode, elicitation_callback=on_elicit if elicit else None) as client:
             yield client
 
 
@@ -145,6 +146,20 @@ async def test_without_a_token_the_mcp_session_id_keys_a_sandbox_that_starts_emp
         assert (await call(client, "get_profile"))["budget_paise"] == 2_000_000
     async with connect(live) as fresh_connection:  # a new connection is a new sandbox
         assert (await call(fresh_connection, "get_profile"))["budget_paise"] == 0
+
+
+async def test_url_only_auto_client_negotiates_an_isolated_trip(live):
+    async with connect(live, mode="auto") as client, connect(live, mode="auto") as other:
+        assert (await call(client, "search_flights", origin="Bengaluru", destination="Goa", date="friday"))["ok"]
+        assert (await call(client, "update_profile", budget_inr=20_000))["budget_paise"] == 2_000_000
+        assert (await call(client, "get_profile"))["budget_paise"] == 2_000_000
+        assert (await call(other, "get_profile"))["budget_paise"] == 0
+
+
+async def test_authenticated_auto_client_can_use_discovery(live):
+    _, token = new_sandbox(live, budget=40_000)
+    async with connect(live, bearer=token, mode="auto") as client:
+        assert (await call(client, "get_profile"))["budget_paise"] == 4_000_000
 
 
 # ---- a trip over MCP -------------------------------------------------------------------
