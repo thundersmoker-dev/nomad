@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: nomad-mcp
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      # Empty lets the app pick: gemini if GEMINI_API_KEY is set, else the keyless rules agent.
+      - key: AGENT
+        value: ""
+      - key: OPENAI_COMPAT_BASE_URL
+        sync: false
+      - key: OPENAI_COMPAT_API_KEY
+        sync: false
+      - key: OPENAI_COMPAT_MODEL
+        sync: false
+      - key: DUFFEL_TOKEN
+        sync: false
+      - key: FLIGHTS_SOURCE
+        value: simulated
+      - key: RECEIPT_SIGNING_KEY
+        sync: false
+      - key: DATABASE_PATH
+        value: /app/nomad.db
+      - key: HOLD_MINUTES
+        value: "10"
+      - key: ALLOW_UNVERIFIED_CONFIRMATION
+        value: "false"
+      - key: PLANT_MISQUOTE_TURN
+        value: ""

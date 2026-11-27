@@ -1,0 +1,17 @@
+.venv/
+.local-tools/
+.git/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+.env
+*.db
+*.db-wal
+*.db-shm
+dist/
+build/
+*.egg-info/
+tests/
+reports/
+docs/

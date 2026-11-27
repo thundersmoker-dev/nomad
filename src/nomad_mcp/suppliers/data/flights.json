@@ -1,0 +1,33 @@
+[
+  {"code": "6E512", "airline": "IndiGo", "flight_no": "6E 512", "origin": "BLR", "destination": "GOI", "day_offset": 0, "depart": "07:10", "duration_min": 85, "price_inr": 6200, "change_fee_inr": 700, "cancel_fee_inr": 1500},
+  {"code": "6E512", "airline": "IndiGo", "flight_no": "6E 512", "origin": "BLR", "destination": "GOI", "day_offset": 1, "depart": "07:10", "duration_min": 85, "price_inr": 7000, "change_fee_inr": 700, "cancel_fee_inr": 1500},
+  {"code": "AI567", "airline": "Air India", "flight_no": "AI 567", "origin": "BLR", "destination": "GOI", "day_offset": 0, "depart": "09:40", "duration_min": 90, "price_inr": 6900, "change_fee_inr": 900, "cancel_fee_inr": 2000},
+  {"code": "AI569", "airline": "Air India", "flight_no": "AI 569", "origin": "BLR", "destination": "GOI", "day_offset": 1, "depart": "11:30", "duration_min": 90, "price_inr": 7900, "change_fee_inr": 900, "cancel_fee_inr": 2000},
+  {"code": "QP1731", "airline": "Akasa Air", "flight_no": "QP 1731", "origin": "BLR", "destination": "GOI", "day_offset": 0, "depart": "23:55", "duration_min": 85, "price_inr": 4900, "change_fee_inr": 600, "cancel_fee_inr": 1200},
+  {"code": "QP1407", "airline": "Akasa Air", "flight_no": "QP 1407", "origin": "BLR", "destination": "GOI", "day_offset": 1, "depart": "10:15", "duration_min": 85, "price_inr": 7400, "change_fee_inr": 600, "cancel_fee_inr": 1200},
+
+  {"code": "6E6341", "airline": "IndiGo", "flight_no": "6E 6341", "origin": "GOI", "destination": "BLR", "day_offset": 3, "depart": "18:20", "duration_min": 85, "price_inr": 5400, "change_fee_inr": 700, "cancel_fee_inr": 1500},
+  {"code": "AI568", "airline": "Air India", "flight_no": "AI 568", "origin": "GOI", "destination": "BLR", "day_offset": 3, "depart": "15:10", "duration_min": 90, "price_inr": 5900, "change_fee_inr": 900, "cancel_fee_inr": 2000},
+  {"code": "QP1732", "airline": "Akasa Air", "flight_no": "QP 1732", "origin": "GOI", "destination": "BLR", "day_offset": 3, "depart": "21:00", "duration_min": 85, "price_inr": 5100, "change_fee_inr": 600, "cancel_fee_inr": 1200},
+
+  {"code": "6E2041", "airline": "IndiGo", "flight_no": "6E 2041", "origin": "DEL", "destination": "JAI", "day_offset": 0, "depart": "18:30", "duration_min": 65, "price_inr": 3400, "change_fee_inr": 500, "cancel_fee_inr": 1000},
+  {"code": "AI471", "airline": "Air India", "flight_no": "AI 471", "origin": "DEL", "destination": "JAI", "day_offset": 1, "depart": "08:05", "duration_min": 65, "price_inr": 3900, "change_fee_inr": 600, "cancel_fee_inr": 1200},
+  {"code": "6E2042", "airline": "IndiGo", "flight_no": "6E 2042", "origin": "JAI", "destination": "DEL", "day_offset": 2, "depart": "20:10", "duration_min": 65, "price_inr": 3600, "change_fee_inr": 500, "cancel_fee_inr": 1000},
+  {"code": "AI472", "airline": "Air India", "flight_no": "AI 472", "origin": "JAI", "destination": "DEL", "day_offset": 2, "depart": "12:40", "duration_min": 65, "price_inr": 4100, "change_fee_inr": 600, "cancel_fee_inr": 1200},
+
+  {"code": "6E7101", "airline": "IndiGo", "flight_no": "6E 7101", "origin": "BLR", "destination": "HYD", "day_offset": 0, "depart": "06:00", "duration_min": 80, "price_inr": 3100, "change_fee_inr": 500, "cancel_fee_inr": 1000},
+  {"code": "6E7202", "airline": "IndiGo", "flight_no": "6E 7202", "origin": "HYD", "destination": "DEL", "day_offset": 0, "depart": "08:20", "duration_min": 135, "price_inr": 4500, "change_fee_inr": 600, "cancel_fee_inr": 1200},
+  {"code": "AI9333", "airline": "Air India", "flight_no": "AI 9333", "origin": "HYD", "destination": "DEL", "day_offset": 0, "depart": "07:55", "duration_min": 135, "price_inr": 4200, "change_fee_inr": 700, "cancel_fee_inr": 1400},
+  {"code": "6E6102", "airline": "IndiGo", "flight_no": "6E 6102", "origin": "BLR", "destination": "DEL", "day_offset": 0, "depart": "06:30", "duration_min": 170, "price_inr": 7400, "change_fee_inr": 800, "cancel_fee_inr": 1600},
+  {"code": "6E6103", "airline": "IndiGo", "flight_no": "6E 6103", "origin": "DEL", "destination": "BLR", "day_offset": 0, "depart": "21:00", "duration_min": 175, "price_inr": 6400, "change_fee_inr": 800, "cancel_fee_inr": 1600},
+  {"code": "AI808", "airline": "Air India", "flight_no": "AI 808", "origin": "DEL", "destination": "BLR", "day_offset": 0, "depart": "18:30", "duration_min": 175, "price_inr": 7100, "change_fee_inr": 900, "cancel_fee_inr": 1800},
+
+  {"code": "6E6403", "airline": "IndiGo", "flight_no": "6E 6403", "origin": "BLR", "destination": "COK", "day_offset": 0, "depart": "08:00", "duration_min": 75, "price_inr": 4200, "change_fee_inr": 600, "cancel_fee_inr": 1100},
+  {"code": "AI503", "airline": "Air India", "flight_no": "AI 503", "origin": "BLR", "destination": "COK", "day_offset": 0, "depart": "13:20", "duration_min": 75, "price_inr": 4700, "change_fee_inr": 700, "cancel_fee_inr": 1300},
+  {"code": "6E6404", "airline": "IndiGo", "flight_no": "6E 6404", "origin": "COK", "destination": "BLR", "day_offset": 3, "depart": "19:00", "duration_min": 75, "price_inr": 4000, "change_fee_inr": 600, "cancel_fee_inr": 1100},
+  {"code": "AI504", "airline": "Air India", "flight_no": "AI 504", "origin": "COK", "destination": "BLR", "day_offset": 3, "depart": "11:15", "duration_min": 75, "price_inr": 4600, "change_fee_inr": 700, "cancel_fee_inr": 1300},
+
+  {"code": "EK567", "airline": "Emirates", "flight_no": "EK 567", "origin": "BLR", "destination": "DXB", "day_offset": 0, "depart": "10:35", "duration_min": 245, "price_inr": 21500, "change_fee_inr": 3000, "cancel_fee_inr": 6000},
+  {"code": "EK569", "airline": "Emirates", "flight_no": "EK 569", "origin": "BLR", "destination": "DXB", "day_offset": 0, "depart": "02:55", "duration_min": 245, "price_inr": 19800, "change_fee_inr": 3000, "cancel_fee_inr": 6000},
+  {"code": "EK568", "airline": "Emirates", "flight_no": "EK 568", "origin": "DXB", "destination": "BLR", "day_offset": 4, "depart": "15:20", "duration_min": 225, "price_inr": 20500, "change_fee_inr": 3000, "cancel_fee_inr": 6000}
+]

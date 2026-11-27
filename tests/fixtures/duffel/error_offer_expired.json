@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "status": 422,
+    "request_id": "FZX"
+  },
+  "errors": [
+    {
+      "type": "invalid_request_error",
+      "title": "Offer no longer available",
+      "message": "The offer has expired",
+      "documentation_url": "https://duffel.com/docs/api/overview/response-handling",
+      "code": "offer_no_longer_available"
+    }
+  ]
+}

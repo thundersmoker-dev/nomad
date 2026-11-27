@@ -1,0 +1,734 @@
+{
+ "search_metadata": {
+  "status": "Success"
+ },
+ "best_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Kempegowda International Airport Bengaluru",
+      "id": "BLR",
+      "time": "2026-12-04 17:45"
+     },
+     "arrival_airport": {
+      "name": "Goa Dabolim International Airport",
+      "id": "GOI",
+      "time": "2026-12-04 19:10"
+     },
+     "duration": 85,
+     "airplane": "Boeing 737MAX 8 Passenger",
+     "airline": "Air India Express",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IX.png",
+     "travel_class": "Economy",
+     "flight_number": "IX 1386",
+     "ticket_also_sold_by": [
+      "Air India"
+     ],
+     "legroom": "30 in",
+     "extensions": [
+      "Average legroom (30 in)",
+      "In-seat USB outlet",
+      "Carbon emissions estimate: 56 kg"
+     ]
+    }
+   ],
+   "total_duration": 85,
+   "carbon_emissions": {
+    "this_flight": 57000,
+    "typical_for_this_route": 50000,
+    "difference_percent": 14
+   },
+   "price": 5454,
+   "type": "One way",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IX.png"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Kempegowda International Airport Bengaluru",
+      "id": "BLR",
+      "time": "2026-12-04 17:10"
+     },
+     "arrival_airport": {
+      "name": "Goa Dabolim International Airport",
+      "id": "GOI",
+      "time": "2026-12-04 18:25"
+     },
+     "duration": 75,
+     "airplane": "Airbus A320neo",
+     "airline": "IndiGo",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png",
+     "travel_class": "Economy",
+     "flight_number": "6E 6168",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 49 kg"
+     ]
+    }
+   ],
+   "total_duration": 75,
+   "carbon_emissions": {
+    "this_flight": 50000,
+    "typical_for_this_route": 50000,
+    "difference_percent": 0
+   },
+   "price": 6047,
+   "type": "One way",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Kempegowda International Airport Bengaluru",
+      "id": "BLR",
+      "time": "2026-12-04 11:05"
+     },
+     "arrival_airport": {
+      "name": "Goa Dabolim International Airport",
+      "id": "GOI",
+      "time": "2026-12-04 12:30"
+     },
+     "duration": 85,
+     "airplane": "Airbus A320",
+     "airline": "Air India Express",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IX.png",
+     "travel_class": "Economy",
+     "flight_number": "IX 1539",
+     "ticket_also_sold_by": [
+      "Air India"
+     ],
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 62 kg"
+     ]
+    }
+   ],
+   "total_duration": 85,
+   "carbon_emissions": {
+    "this_flight": 63000,
+    "typical_for_this_route": 50000,
+    "difference_percent": 26
+   },
+   "price": 7029,
+   "type": "One way",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IX.png"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Kempegowda International Airport Bengaluru",
+      "id": "BLR",
+      "time": "2026-12-04 12:25"
+     },
+     "arrival_airport": {
+      "name": "Goa Dabolim International Airport",
+      "id": "GOI",
+      "time": "2026-12-04 13:45"
+     },
+     "duration": 80,
+     "airplane": "Airbus A321neo",
+     "airline": "IndiGo",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png",
+     "travel_class": "Economy",
+     "flight_number": "6E 6653",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 45 kg"
+     ]
+    }
+   ],
+   "total_duration": 80,
+   "carbon_emissions": {
+    "this_flight": 45000,
+    "typical_for_this_route": 50000,
+    "difference_percent": -10
+   },
+   "price": 7779,
+   "type": "One way",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png"
+  }
+ ],
+ "other_flights": [
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Kempegowda International Airport Bengaluru",
+      "id": "BLR",
+      "time": "2026-12-04 16:50"
+     },
+     "arrival_airport": {
+      "name": "Chennai International Airport",
+      "id": "MAA",
+      "time": "2026-12-04 17:55"
+     },
+     "duration": 65,
+     "airplane": "Airbus A321neo",
+     "airline": "IndiGo",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png",
+     "travel_class": "Economy",
+     "flight_number": "6E 6562",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 33 kg"
+     ]
+    },
+    {
+     "departure_airport": {
+      "name": "Chennai International Airport",
+      "id": "MAA",
+      "time": "2026-12-04 18:55"
+     },
+     "arrival_airport": {
+      "name": "Goa Dabolim International Airport",
+      "id": "GOI",
+      "time": "2026-12-04 20:25"
+     },
+     "duration": 90,
+     "airplane": "Airbus A320neo",
+     "airline": "IndiGo",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png",
+     "travel_class": "Economy",
+     "flight_number": "6E 588",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 63 kg"
+     ]
+    }
+   ],
+   "layovers": [
+    {
+     "duration": 60,
+     "name": "Chennai International Airport",
+     "id": "MAA"
+    }
+   ],
+   "total_duration": 215,
+   "carbon_emissions": {
+    "this_flight": 97000,
+    "typical_for_this_route": 50000,
+    "difference_percent": 94
+   },
+   "price": 4903,
+   "type": "One way",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Kempegowda International Airport Bengaluru",
+      "id": "BLR",
+      "time": "2026-12-04 21:00"
+     },
+     "arrival_airport": {
+      "name": "Goa Dabolim International Airport",
+      "id": "GOI",
+      "time": "2026-12-04 22:15"
+     },
+     "duration": 75,
+     "airplane": "Airbus A321neo",
+     "airline": "IndiGo",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png",
+     "travel_class": "Economy",
+     "flight_number": "6E 977",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 45 kg"
+     ],
+     "often_delayed_by_over_30_min": true
+    }
+   ],
+   "total_duration": 75,
+   "carbon_emissions": {
+    "this_flight": 45000,
+    "typical_for_this_route": 50000,
+    "difference_percent": -10
+   },
+   "price": 6099,
+   "type": "One way",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Kempegowda International Airport Bengaluru",
+      "id": "BLR",
+      "time": "2026-12-04 16:10"
+     },
+     "arrival_airport": {
+      "name": "Goa Dabolim International Airport",
+      "id": "GOI",
+      "time": "2026-12-04 17:30"
+     },
+     "duration": 80,
+     "airplane": "Airbus A321neo",
+     "airline": "IndiGo",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png",
+     "travel_class": "Economy",
+     "flight_number": "6E 6753",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 45 kg"
+     ]
+    }
+   ],
+   "total_duration": 80,
+   "carbon_emissions": {
+    "this_flight": 45000,
+    "typical_for_this_route": 50000,
+    "difference_percent": -10
+   },
+   "price": 6939,
+   "type": "One way",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Kempegowda International Airport Bengaluru",
+      "id": "BLR",
+      "time": "2026-12-04 19:00"
+     },
+     "arrival_airport": {
+      "name": "Goa Dabolim International Airport",
+      "id": "GOI",
+      "time": "2026-12-04 20:20"
+     },
+     "duration": 80,
+     "airplane": "Airbus A321neo",
+     "airline": "IndiGo",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png",
+     "travel_class": "Economy",
+     "flight_number": "6E 6554",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 45 kg"
+     ]
+    }
+   ],
+   "total_duration": 80,
+   "carbon_emissions": {
+    "this_flight": 45000,
+    "typical_for_this_route": 50000,
+    "difference_percent": -10
+   },
+   "price": 6939,
+   "type": "One way",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Kempegowda International Airport Bengaluru",
+      "id": "BLR",
+      "time": "2026-12-04 05:20"
+     },
+     "arrival_airport": {
+      "name": "Goa Dabolim International Airport",
+      "id": "GOI",
+      "time": "2026-12-04 06:50"
+     },
+     "duration": 90,
+     "airplane": "Boeing 737MAX 8 Passenger",
+     "airline": "Air India Express",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IX.png",
+     "travel_class": "Economy",
+     "flight_number": "IX 1353",
+     "ticket_also_sold_by": [
+      "Air India"
+     ],
+     "legroom": "30 in",
+     "extensions": [
+      "Average legroom (30 in)",
+      "Carbon emissions estimate: 55 kg"
+     ]
+    }
+   ],
+   "total_duration": 90,
+   "carbon_emissions": {
+    "this_flight": 55000,
+    "typical_for_this_route": 50000,
+    "difference_percent": 10
+   },
+   "price": 7392,
+   "type": "One way",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/IX.png"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Kempegowda International Airport Bengaluru",
+      "id": "BLR",
+      "time": "2026-12-04 06:10"
+     },
+     "arrival_airport": {
+      "name": "Goa Dabolim International Airport",
+      "id": "GOI",
+      "time": "2026-12-04 07:30"
+     },
+     "duration": 80,
+     "airplane": "Airbus A321neo",
+     "airline": "IndiGo",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png",
+     "travel_class": "Economy",
+     "flight_number": "6E 194",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 45 kg"
+     ]
+    }
+   ],
+   "total_duration": 80,
+   "carbon_emissions": {
+    "this_flight": 45000,
+    "typical_for_this_route": 50000,
+    "difference_percent": -10
+   },
+   "price": 7779,
+   "type": "One way",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png"
+  },
+  {
+   "flights": [
+    {
+     "departure_airport": {
+      "name": "Kempegowda International Airport Bengaluru",
+      "id": "BLR",
+      "time": "2026-12-04 11:20"
+     },
+     "arrival_airport": {
+      "name": "Goa Dabolim International Airport",
+      "id": "GOI",
+      "time": "2026-12-04 12:40"
+     },
+     "duration": 80,
+     "airplane": "Airbus A321neo",
+     "airline": "IndiGo",
+     "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png",
+     "travel_class": "Economy",
+     "flight_number": "6E 6583",
+     "legroom": "28 in",
+     "extensions": [
+      "Below average legroom (28 in)",
+      "Carbon emissions estimate: 45 kg"
+     ]
+    }
+   ],
+   "total_duration": 80,
+   "carbon_emissions": {
+    "this_flight": 45000,
+    "typical_for_this_route": 50000,
+    "difference_percent": -10
+   },
+   "price": 8304,
+   "type": "One way",
+   "airline_logo": "https://www.gstatic.com/flights/airline_logos/70px/6E.png"
+  }
+ ],
+ "price_insights": {
+  "lowest_price": 4903,
+  "price_level": "typical",
+  "typical_price_range": [
+   3500,
+   39000
+  ],
+  "price_history": [
+   [
+    1790015400,
+    6467
+   ],
+   [
+    1790101800,
+    6099
+   ],
+   [
+    1790188200,
+    6148
+   ],
+   [
+    1790274600,
+    6148
+   ],
+   [
+    1790361000,
+    6148
+   ],
+   [
+    1790447400,
+    5466
+   ],
+   [
+    1790533800,
+    5466
+   ],
+   [
+    1790620200,
+    5466
+   ],
+   [
+    1790706600,
+    5466
+   ],
+   [
+    1790793000,
+    5466
+   ],
+   [
+    1790879400,
+    5466
+   ],
+   [
+    1790965800,
+    5466
+   ],
+   [
+    1791052200,
+    5466
+   ],
+   [
+    1791138600,
+    5466
+   ],
+   [
+    1791225000,
+    4311
+   ],
+   [
+    1791311400,
+    5571
+   ],
+   [
+    1791397800,
+    5571
+   ],
+   [
+    1791484200,
+    39967
+   ],
+   [
+    1791570600,
+    39987
+   ],
+   [
+    1791657000,
+    39987
+   ],
+   [
+    1791743400,
+    41321
+   ],
+   [
+    1791829800,
+    55760
+   ],
+   [
+    1791916200,
+    42750
+   ],
+   [
+    1792002600,
+    44263
+   ],
+   [
+    1792089000,
+    55550
+   ],
+   [
+    1792175400,
+    44210
+   ],
+   [
+    1792261800,
+    47576
+   ],
+   [
+    1792348200,
+    49676
+   ],
+   [
+    1792434600,
+    40445
+   ],
+   [
+    1792521000,
+    43775
+   ],
+   [
+    1792607400,
+    56368
+   ],
+   [
+    1792693800,
+    5098
+   ],
+   [
+    1792780200,
+    5098
+   ],
+   [
+    1792866600,
+    5098
+   ],
+   [
+    1792953000,
+    5098
+   ],
+   [
+    1793039400,
+    5098
+   ],
+   [
+    1793125800,
+    4573
+   ],
+   [
+    1793212200,
+    4573
+   ],
+   [
+    1793298600,
+    5098
+   ],
+   [
+    1793385000,
+    5098
+   ],
+   [
+    1793471400,
+    5338
+   ],
+   [
+    1793557800,
+    4836
+   ],
+   [
+    1793644200,
+    4836
+   ],
+   [
+    1793730600,
+    4836
+   ],
+   [
+    1793817000,
+    4787
+   ],
+   [
+    1793903400,
+    4836
+   ],
+   [
+    1793989800,
+    5240
+   ],
+   [
+    1794076200,
+    5240
+   ],
+   [
+    1794162600,
+    4787
+   ],
+   [
+    1794249000,
+    4787
+   ],
+   [
+    1794335400,
+    3886
+   ],
+   [
+    1794421800,
+    3886
+   ],
+   [
+    1794508200,
+    4104
+   ],
+   [
+    1794594600,
+    4104
+   ],
+   [
+    1794681000,
+    4314
+   ],
+   [
+    1794767400,
+    4787
+   ],
+   [
+    1794853800,
+    4272
+   ],
+   [
+    1794940200,
+    4272
+   ],
+   [
+    1795026600,
+    4318
+   ],
+   [
+    1795113000,
+    4318
+   ],
+   [
+    1795199400,
+    4524
+   ],
+   [
+    1795717800,
+    4903
+   ]
+  ]
+ },
+ "airports": [
+  {
+   "departure": [
+    {
+     "airport": {
+      "id": "BLR",
+      "name": "Kempegowda International Airport Bengaluru"
+     },
+     "city": "Bengaluru",
+     "country": "India",
+     "country_code": "IN",
+     "image": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcQIQIUfZg6v3rdHMVD96D5vTNuXwVO7zsdZy0l7s2uiyV-xuK8nJlokAp_ChoLy9r0vjJWcOOBkEvBI2g",
+     "thumbnail": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcSFrS_QMxzjURYrYSPiuRW9uR9imYuBAhdE49jwKag7Ucgl0en4CNAtP0hf1MDSGdvhAw2s1-2w71_b-pcIyFOM1F1yMSPQLO5_XlgJc_4"
+    }
+   ],
+   "arrival": [
+    {
+     "airport": {
+      "id": "GOI",
+      "name": "Goa Dabolim International Airport"
+     },
+     "city": "Goa",
+     "country": "India",
+     "country_code": "IN",
+     "image": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcSV9ZBaJnlVAyvxpnpLgJSQcw8iTKl-RmtMpyb-V1vzMbHVJMdMyzus4HNee9WyA8GYbl0VlSpmxXeN8A",
+     "thumbnail": "https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcTua5WXy2lHX1J7yNO9J0DpWHP2z9NzByWFLCiCQqzgt4DsYURWFHTkRpwW0zr4nQMQUrX8m6Hk3OlSIZVmCZczvsIlrrx4sHDLXST1fmU"
+    }
+   ]
+  }
+ ]
+}

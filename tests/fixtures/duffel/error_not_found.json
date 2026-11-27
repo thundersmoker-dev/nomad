@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "status": 404,
+    "request_id": "FZW"
+  },
+  "errors": [
+    {
+      "type": "invalid_request_error",
+      "title": "Not found",
+      "message": "Could not find the requested resource",
+      "documentation_url": "https://duffel.com/docs/api/overview/response-handling",
+      "code": "not_found"
+    }
+  ]
+}

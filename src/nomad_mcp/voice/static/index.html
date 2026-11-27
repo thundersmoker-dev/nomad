@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8fc">
+  <title>Nomad · Your AI travel concierge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;650;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>nomad<span class="brand-period">.</span></span></div>
+    <div class="top-controls">
+      <label class="mode-label" for="voice-mode">Voice</label>
+      <select id="voice-mode"><option value="live">Gemini Live</option><option value="browser">Browser voice</option></select>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="conversation panel" aria-labelledby="priya-title">
+      <div class="conversation-top">
+        <div><p class="eyebrow">AI travel concierge</p><h1 id="priya-title">Meet Priya.</h1></div>
+        <div id="listening" class="indicator off" role="status"><span class="orb" aria-hidden="true"></span><span id="listening-label" class="sr-only">idle</span></div>
+      </div>
+      <div class="captions" aria-live="polite">
+        <div class="caption"><span class="caption-label">You</span><p id="transcript" class="transcript">Your words will appear here.</p></div>
+        <div class="caption priya-caption"><span class="caption-label">Priya</span><p id="reply" class="reply">Where would you like to go?</p></div>
+      </div>
+      <form id="text-form" autocomplete="off">
+        <label class="sr-only" for="text-input">Message Priya</label>
+        <input id="text-input" type="text" placeholder="Or type a message to Priya">
+        <button class="secondary" type="submit">Send</button>
+      </form>
+      <div class="source-field">
+        <label for="flight-source">Flight data for your next session</label>
+        <select id="flight-source" aria-describedby="flight-source-help">
+          <option value="simulated">Simulated · recorded fares</option>
+          <option value="serpapi" disabled>Google Flights · SerpApi</option>
+          <option value="duffel" disabled>Duffel · test mode</option>
+        </select>
+        <p id="flight-source-help">Recorded fares and simulated bookings.</p>
+      </div>
+      <div class="session-controls">
+        <div class="email-field">
+          <label for="traveller-email">Your email</label>
+          <input id="traveller-email" type="email" placeholder="you@example.com" autocomplete="email" maxlength="254" required aria-describedby="email-help">
+          <p id="email-help">For your itinerary, after you approve it.</p>
+        </div>
+        <button class="primary" id="start" type="button">Start voice session</button>
+      </div>
+      <p id="status" class="status" role="status"></p>
+      <button id="browser-fallback" class="secondary fallback" type="button" hidden>Switch to browser voice</button>
+    </section>
+
+    <aside class="trip" aria-label="Trip dashboard">
+      <section class="budget panel">
+        <div class="panel-heading"><h2>Trip budget</h2><span id="sum" class="sum">Set a budget with Priya</span></div>
+        <div class="balance-hero"><span>Available to spend</span><strong id="available-total">₹0</strong><span id="available-delta" class="balance-delta"></span></div>
+        <div class="budget-bar" id="budget-bar" aria-hidden="true"></div>
+        <table id="balances" aria-label="Trip budget breakdown"></table>
+      </section>
+      <section class="itinerary panel">
+        <div class="panel-heading"><h2>Itinerary</h2></div>
+        <ul id="itinerary" class="list"></ul>
+      </section>
+      <section class="audit" aria-label="Receipt checker">
+        <details class="checker-panel" open>
+          <summary><span class="terminal-icon" aria-hidden="true">›_</span> Receipt checker</summary>
+          <ul id="checker" class="list"></ul>
+          <details class="receipt-drawer"><summary>Signed receipts</summary><ul id="receipts" class="list"></ul></details>
+        </details>
+      </section>
+    </aside>
+  </main>
+  <script src="mic.js"></script>
+  <script src="player.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

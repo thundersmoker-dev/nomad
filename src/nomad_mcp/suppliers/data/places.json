@@ -1,0 +1,127 @@
+{
+  "airports": {
+    "BLR": {
+      "city": "bengaluru",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "GOI": {
+      "city": "goa",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "DEL": {
+      "city": "delhi",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "JAI": {
+      "city": "jaipur",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "HYD": {
+      "city": "hyderabad",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "COK": {
+      "city": "kochi",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "DXB": {
+      "city": "dubai",
+      "tz": "Asia/Dubai",
+      "country": "AE"
+    },
+    "BOM": {
+      "city": "mumbai",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "MAA": {
+      "city": "chennai",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "CCU": {
+      "city": "kolkata",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "PNQ": {
+      "city": "pune",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "AMD": {
+      "city": "ahmedabad",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    }
+  },
+  "cities": {
+    "bengaluru": {
+      "name": "Bengaluru",
+      "tz": "Asia/Kolkata"
+    },
+    "goa": {
+      "name": "Goa",
+      "tz": "Asia/Kolkata"
+    },
+    "delhi": {
+      "name": "Delhi",
+      "tz": "Asia/Kolkata"
+    },
+    "jaipur": {
+      "name": "Jaipur",
+      "tz": "Asia/Kolkata"
+    },
+    "hyderabad": {
+      "name": "Hyderabad",
+      "tz": "Asia/Kolkata"
+    },
+    "kochi": {
+      "name": "Kochi",
+      "tz": "Asia/Kolkata"
+    },
+    "dubai": {
+      "name": "Dubai",
+      "tz": "Asia/Dubai"
+    },
+    "mumbai": {
+      "name": "Mumbai",
+      "tz": "Asia/Kolkata"
+    },
+    "chennai": {
+      "name": "Chennai",
+      "tz": "Asia/Kolkata"
+    },
+    "kolkata": {
+      "name": "Kolkata",
+      "tz": "Asia/Kolkata"
+    },
+    "pune": {
+      "name": "Pune",
+      "tz": "Asia/Kolkata"
+    },
+    "ahmedabad": {
+      "name": "Ahmedabad",
+      "tz": "Asia/Kolkata"
+    }
+  },
+  "aliases": {
+    "bangalore": "bengaluru",
+    "bengalooru": "bengaluru",
+    "new delhi": "delhi",
+    "cochin": "kochi",
+    "ernakulam": "kochi",
+    "north goa": "goa",
+    "south goa": "goa",
+    "bombay": "mumbai",
+    "madras": "chennai",
+    "calcutta": "kolkata",
+    "poona": "pune"
+  }
+}

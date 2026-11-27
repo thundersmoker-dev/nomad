@@ -1,0 +1,21 @@
+[
+  {"id": "casa-calangute", "city": "goa", "name": "Casa Calangute", "area": "Calangute", "per_night_inr": 4000, "beach_facing": false, "change_fee_inr": 500, "cancel_fee_inr": 500, "per_night_cancel_fee_inr": 400},
+  {"id": "sea-breeze-candolim", "city": "goa", "name": "Sea Breeze Candolim", "area": "Candolim", "per_night_inr": 5500, "beach_facing": true, "change_fee_inr": 800, "cancel_fee_inr": 1000, "per_night_cancel_fee_inr": 800},
+  {"id": "taj-fort-aguada", "city": "goa", "name": "Taj Fort Aguada", "area": "Sinquerim", "per_night_inr": 14000, "beach_facing": true, "change_fee_inr": 2000, "cancel_fee_inr": 3000, "per_night_cancel_fee_inr": 1500},
+  {"id": "anjuna-backpackers", "city": "goa", "name": "Anjuna Backpackers Hostel", "area": "Anjuna", "per_night_inr": 1800, "beach_facing": false, "change_fee_inr": 200, "cancel_fee_inr": 300, "per_night_cancel_fee_inr": 200},
+
+  {"id": "haveli-gulab", "city": "jaipur", "name": "Haveli Gulab", "area": "Old City", "per_night_inr": 3500, "beach_facing": false, "change_fee_inr": 400, "cancel_fee_inr": 600, "per_night_cancel_fee_inr": 350},
+  {"id": "pink-city-inn", "city": "jaipur", "name": "Pink City Inn", "area": "MI Road", "per_night_inr": 2200, "beach_facing": false, "change_fee_inr": 250, "cancel_fee_inr": 400, "per_night_cancel_fee_inr": 250},
+  {"id": "amer-fort-palace", "city": "jaipur", "name": "Amer Fort Palace", "area": "Amer", "per_night_inr": 9500, "beach_facing": false, "change_fee_inr": 1200, "cancel_fee_inr": 2000, "per_night_cancel_fee_inr": 1000},
+
+  {"id": "karol-bagh-residency", "city": "delhi", "name": "Karol Bagh Residency", "area": "Karol Bagh", "per_night_inr": 3000, "beach_facing": false, "change_fee_inr": 350, "cancel_fee_inr": 500, "per_night_cancel_fee_inr": 300},
+  {"id": "aerocity-grand", "city": "delhi", "name": "Aerocity Grand", "area": "Aerocity", "per_night_inr": 7500, "beach_facing": false, "change_fee_inr": 900, "cancel_fee_inr": 1500, "per_night_cancel_fee_inr": 750},
+
+  {"id": "fort-kochi-heritage", "city": "kochi", "name": "Fort Kochi Heritage", "area": "Fort Kochi", "per_night_inr": 4800, "beach_facing": false, "change_fee_inr": 600, "cancel_fee_inr": 900, "per_night_cancel_fee_inr": 500},
+  {"id": "marine-drive-residency", "city": "kochi", "name": "Marine Drive Residency", "area": "Marine Drive", "per_night_inr": 3900, "beach_facing": false, "change_fee_inr": 450, "cancel_fee_inr": 700, "per_night_cancel_fee_inr": 400},
+  {"id": "cherai-beach-resort", "city": "kochi", "name": "Cherai Beach Resort", "area": "Cherai", "per_night_inr": 6200, "beach_facing": true, "change_fee_inr": 800, "cancel_fee_inr": 1200, "per_night_cancel_fee_inr": 650},
+
+  {"id": "deira-creek-hotel", "city": "dubai", "name": "Deira Creek Hotel", "area": "Deira", "per_night_inr": 8500, "beach_facing": false, "change_fee_inr": 1000, "cancel_fee_inr": 1700, "per_night_cancel_fee_inr": 850},
+  {"id": "marina-bay-suites", "city": "dubai", "name": "Marina Bay Suites", "area": "Dubai Marina", "per_night_inr": 15000, "beach_facing": true, "change_fee_inr": 1800, "cancel_fee_inr": 3000, "per_night_cancel_fee_inr": 1500},
+  {"id": "jbr-beach-hotel", "city": "dubai", "name": "JBR Beach Hotel", "area": "JBR", "per_night_inr": 18500, "beach_facing": true, "change_fee_inr": 2200, "cancel_fee_inr": 3700, "per_night_cancel_fee_inr": 1850}
+]

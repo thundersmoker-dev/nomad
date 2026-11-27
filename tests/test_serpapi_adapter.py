@@ -1,0 +1,199 @@
+"""SerpApi Google Flights adapter against a recorded real BLR->GOI response. No test touches the network."""
+
+import json
+from datetime import date
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import httpx
+import pytest
+
+from nomad_mcp.constants import OptionKind
+from nomad_mcp.money import rupees
+from nomad_mcp.suppliers import SupplierBooking
+from nomad_mcp.suppliers.base import Attr, OptionNotFound, PolicyKey, SupplierError, TimeOfDay
+from nomad_mcp.suppliers.serpapi import (
+    ASSUMED_CANCEL_FEE,
+    ASSUMED_CHANGE_FEE,
+    CACHE_SECONDS,
+    SerpApiSupplier,
+)
+
+FIXTURE = Path(__file__).parent / "fixtures" / "serpapi" / "flights_blr_goi.json"
+KEY = "serp_unit_key"
+DAY = date(2026, 12, 4)
+IX_1386 = "flight:serpapi:BLR:GOI:2026-12-04:1745:IX1386"
+
+
+class FakeSerpApi:
+    def __init__(self, status: int = 200, body: object = None) -> None:
+        self.status = status
+        self.body = json.loads(FIXTURE.read_text()) if body is None else body
+        self.requests: list[httpx.Request] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        return httpx.Response(self.status, json=self.body)
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def make(fake: FakeSerpApi | None = None) -> tuple[SerpApiSupplier, FakeSerpApi, Clock]:
+    fake = fake or FakeSerpApi()
+    clock = Clock()
+    supplier = SerpApiSupplier(KEY, client=httpx.Client(transport=httpx.MockTransport(fake)), clock=clock)
+    return supplier, fake, clock
+
+
+def search(supplier, **query):
+    return supplier.search(OptionKind.FLIGHT, origin="Bangalore", destination="Goa", date=DAY, **query)
+
+
+def test_search_asks_google_flights_for_one_way_nonstop_rupee_fares_from_india():
+    supplier, fake, _ = make()
+
+    search(supplier)
+
+    params = fake.requests[0].url.params
+    assert params["engine"] == "google_flights" and params["type"] == "2" and params["stops"] == "1"
+    assert (params["departure_id"], params["arrival_id"], params["outbound_date"]) == ("BLR", "GOI", "2026-12-04")
+    assert (params["currency"], params["gl"]) == ("INR", "in")
+
+
+def test_real_indian_flights_become_options_in_local_time_and_paise():
+    supplier, _, _ = make()
+
+    options = search(supplier)
+    ix = next(option for option in options if option.id == IX_1386)
+
+    assert ix.price_paise == rupees(5454)
+    assert ix.start.isoformat() == "2026-12-04T17:45:00+05:30" and ix.start.tzinfo == ZoneInfo("Asia/Kolkata")
+    assert ix.attrs[Attr.AIRLINE] == "Air India Express" and ix.attrs[Attr.FLIGHT_NO] == "IX 1386"
+    assert ix.attrs[Attr.DURATION_MIN] == 85 and ix.attrs[Attr.INTERNATIONAL] is False
+    assert ix.city == "Goa" and ix.attrs[Attr.ORIGIN_CITY] == "Bengaluru"
+    assert {option.attrs[Attr.AIRLINE] for option in options} >= {"IndiGo", "Air India Express"}
+
+
+def test_a_connection_through_another_city_is_left_out():
+    supplier, _, _ = make()
+
+    assert all(option.attrs[Attr.DESTINATION] == "GOI" and option.attrs[Attr.ORIGIN] == "BLR" for option in search(supplier))
+    assert len(search(supplier)) == 10  # the fixture has 11 offers; one stops in Chennai
+
+
+def test_options_come_in_departure_order_and_filter_by_time_of_day():
+    supplier, _, _ = make()
+
+    options = search(supplier)
+    evening = search(supplier, time_of_day=TimeOfDay.EVENING)
+
+    assert [option.start for option in options] == sorted(option.start for option in options)
+    assert evening and all(17 <= option.start.hour < 21 for option in evening)
+
+
+def test_a_route_and_day_is_fetched_once_while_fresh_so_the_free_quota_lasts():
+    supplier, fake, clock = make()
+
+    search(supplier)
+    supplier.reprice(IX_1386)
+    supplier.get(IX_1386)
+    assert len(fake.requests) == 1
+
+    clock.now = CACHE_SECONDS + 1
+    supplier.reprice(IX_1386)
+    assert len(fake.requests) == 2
+
+
+def test_get_finds_a_flight_by_id_alone_after_a_restart():
+    supplier, fake, _ = make()  # nothing searched yet
+
+    assert supplier.get(IX_1386).price_paise == rupees(5454)
+    assert fake.requests[0].url.params["outbound_date"] == "2026-12-04"
+
+
+def test_a_flight_no_longer_listed_is_not_found():
+    supplier, _, _ = make()
+
+    with pytest.raises(OptionNotFound):
+        supplier.get("flight:serpapi:BLR:GOI:2026-12-04:0600:6E9999")
+    for bad in ("flight:duffel:off_1", "flight:serpapi:BLR:GOI", "flight:serpapi:BLR:GOI:not-a-day:0600:6E1"):
+        with pytest.raises(OptionNotFound):
+            supplier.get(bad)
+
+
+def test_booking_reprices_first_and_refuses_a_changed_fare():
+    supplier, fake, clock = make()
+    option = supplier.get(IX_1386)
+
+    booked = supplier.book(option, "session-1")
+    assert booked["supplier_ref"].startswith("serpapi-sim-") and booked["pnr"] is None
+
+    fake.body["best_flights"][0]["price"] = 5999
+    clock.now = CACHE_SECONDS + 1
+    with pytest.raises(SupplierError, match="now costs"):
+        supplier.book(option, "session-1")
+
+
+def test_cancel_and_change_use_the_assumed_fees_labelled_on_the_option():
+    supplier, _, _ = make()
+    option = supplier.get(IX_1386)
+    booking = SupplierBooking(option, "serpapi-sim-x")
+
+    assert option.policy == {PolicyKey.CHANGE_FEE: ASSUMED_CHANGE_FEE, PolicyKey.CANCEL_FEE: ASSUMED_CANCEL_FEE}
+    assert "assumed" in option.attrs["fee_note"]
+    assert supplier.cancel(booking) == {"fee_paise": ASSUMED_CANCEL_FEE, "refund_paise": rupees(5454) - ASSUMED_CANCEL_FEE}
+    assert supplier.cancel(booking, as_change=True)["fee_paise"] == ASSUMED_CHANGE_FEE
+
+
+def test_no_flights_on_a_route_is_an_empty_result_not_a_failure():
+    supplier, _, _ = make(FakeSerpApi(body={"error": "Google Flights hasn't returned any results for this query."}))
+
+    assert search(supplier) == []
+
+
+@pytest.mark.parametrize(
+    ("status", "body"),
+    [(401, {"error": "Invalid API key. Your API key should be here: https://serpapi.com/manage-api-key"}),
+     (200, {"error": "Your account has run out of searches."}),
+     (500, {})],
+)
+def test_supplier_failures_are_reported_without_leaking_the_key(status, body):
+    supplier, _, _ = make(FakeSerpApi(status=status, body=body))
+
+    with pytest.raises(SupplierError) as raised:
+        search(supplier)
+    assert KEY not in str(raised.value)
+
+
+def test_an_unknown_time_of_day_is_refused_before_a_search_is_spent():
+    supplier, fake, _ = make()
+
+    with pytest.raises(ValueError):
+        search(supplier, time_of_day="brunch")
+    assert fake.requests == []
+
+
+def test_only_flights_and_a_key_are_accepted():
+    supplier, _, _ = make()
+
+    with pytest.raises(ValueError):
+        supplier.search(OptionKind.STAY, city="Goa")
+    with pytest.raises(ValueError):
+        SerpApiSupplier("  ")
+
+
+def test_an_offer_without_a_price_is_skipped_and_logged_plainly(caplog):
+    body = json.loads(FIXTURE.read_text())
+    del body["best_flights"][0]["price"]
+    supplier, _, _ = make(FakeSerpApi(body=body))
+
+    options = search(supplier)
+
+    assert IX_1386 not in {option.id for option in options} and len(options) == 9
+    assert "has no price" in caplog.text

@@ -1,0 +1,726 @@
+{
+  "data": {
+    "id": "orq_00009hjdomFOCJyxHG7k7k",
+    "live_mode": false,
+    "created_at": "2026-11-26T11:30:00.000Z",
+    "cabin_class": "economy",
+    "passengers": [
+      {
+        "id": "pas_00009hj8USM7Ncg31cBCLL",
+        "type": "adult",
+        "age": null,
+        "given_name": null,
+        "family_name": null,
+        "loyalty_programme_accounts": []
+      }
+    ],
+    "slices": [
+      {
+        "origin": {
+          "type": "airport",
+          "id": "arp_blr_in",
+          "iata_code": "BLR",
+          "icao_code": null,
+          "name": "Kempegowda International Airport",
+          "city_name": "Bengaluru",
+          "iata_city_code": "BLR",
+          "iata_country_code": "IN",
+          "time_zone": "Asia/Kolkata",
+          "latitude": null,
+          "longitude": null,
+          "city": null
+        },
+        "destination": {
+          "type": "airport",
+          "id": "arp_goi_in",
+          "iata_code": "GOI",
+          "icao_code": null,
+          "name": "Dabolim Airport",
+          "city_name": "Goa",
+          "iata_city_code": "GOI",
+          "iata_country_code": "IN",
+          "time_zone": "Asia/Kolkata",
+          "latitude": null,
+          "longitude": null,
+          "city": null
+        },
+        "departure_date": "2026-12-04"
+      }
+    ],
+    "offers": [
+      {
+        "id": "off_00009htYpSCXrwaB9Dn001",
+        "live_mode": false,
+        "total_amount": "75.00",
+        "total_currency": "USD",
+        "base_amount": "75.00",
+        "base_currency": "USD",
+        "tax_amount": "0.00",
+        "tax_currency": "USD",
+        "owner": {
+          "id": "arl_00009VME7D6ivUu8dn35WK",
+          "name": "Duffel Airways",
+          "iata_code": "ZZ",
+          "logo_symbol_url": null,
+          "logo_lockup_url": null,
+          "conditions_of_carriage_url": null
+        },
+        "expires_at": "2026-11-26T12:00:00.000Z",
+        "created_at": "2026-11-26T11:30:00.000Z",
+        "updated_at": "2026-11-26T11:30:00.000Z",
+        "slices": [
+          {
+            "id": "sli_a",
+            "origin": {
+              "type": "airport",
+              "id": "arp_blr_in",
+              "iata_code": "BLR",
+              "icao_code": null,
+              "name": "Kempegowda International Airport",
+              "city_name": "Bengaluru",
+              "iata_city_code": "BLR",
+              "iata_country_code": "IN",
+              "time_zone": "Asia/Kolkata",
+              "latitude": null,
+              "longitude": null,
+              "city": null
+            },
+            "destination": {
+              "type": "airport",
+              "id": "arp_goi_in",
+              "iata_code": "GOI",
+              "icao_code": null,
+              "name": "Dabolim Airport",
+              "city_name": "Goa",
+              "iata_city_code": "GOI",
+              "iata_country_code": "IN",
+              "time_zone": "Asia/Kolkata",
+              "latitude": null,
+              "longitude": null,
+              "city": null
+            },
+            "duration": "PT1H25M",
+            "segments": [
+              {
+                "id": "seg_a",
+                "origin": {
+                  "type": "airport",
+                  "id": "arp_blr_in",
+                  "iata_code": "BLR",
+                  "icao_code": null,
+                  "name": "Kempegowda International Airport",
+                  "city_name": "Bengaluru",
+                  "iata_city_code": "BLR",
+                  "iata_country_code": "IN",
+                  "time_zone": "Asia/Kolkata",
+                  "latitude": null,
+                  "longitude": null,
+                  "city": null
+                },
+                "destination": {
+                  "type": "airport",
+                  "id": "arp_goi_in",
+                  "iata_code": "GOI",
+                  "icao_code": null,
+                  "name": "Dabolim Airport",
+                  "city_name": "Goa",
+                  "iata_city_code": "GOI",
+                  "iata_country_code": "IN",
+                  "time_zone": "Asia/Kolkata",
+                  "latitude": null,
+                  "longitude": null,
+                  "city": null
+                },
+                "departing_at": "2026-12-04T07:10:00",
+                "arriving_at": "2026-12-04T08:35:00",
+                "duration": "PT1H25M",
+                "marketing_carrier": {
+                  "id": "arl_00009VME7D6ivUu8dn35WK",
+                  "name": "Duffel Airways",
+                  "iata_code": "ZZ",
+                  "logo_symbol_url": null,
+                  "logo_lockup_url": null,
+                  "conditions_of_carriage_url": null
+                },
+                "operating_carrier": {
+                  "id": "arl_00009VME7D6ivUu8dn35WK",
+                  "name": "Duffel Airways",
+                  "iata_code": "ZZ",
+                  "logo_symbol_url": null,
+                  "logo_lockup_url": null,
+                  "conditions_of_carriage_url": null
+                },
+                "marketing_carrier_flight_number": "5120",
+                "operating_carrier_flight_number": "5120",
+                "passengers": [
+                  {
+                    "passenger_id": "pas_00009hj8USM7Ncg31cBCLL",
+                    "cabin_class": "economy",
+                    "cabin_class_marketing_name": "Economy",
+                    "baggages": [
+                      {
+                        "type": "checked",
+                        "quantity": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "conditions": {
+              "change_before_departure": null
+            },
+            "fare_brand_name": "Basic"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": {
+            "allowed": true,
+            "penalty_amount": "10.00",
+            "penalty_currency": "USD"
+          },
+          "refund_before_departure": {
+            "allowed": true,
+            "penalty_amount": "20.00",
+            "penalty_currency": "USD"
+          }
+        },
+        "passengers": [
+          {
+            "id": "pas_00009hj8USM7Ncg31cBCLL",
+            "type": "adult",
+            "age": null,
+            "given_name": null,
+            "family_name": null,
+            "loyalty_programme_accounts": []
+          }
+        ],
+        "payment_requirements": {
+          "requires_instant_payment": false,
+          "payment_required_by": "2026-11-27T11:30:00Z",
+          "price_guarantee_expires_at": null
+        }
+      },
+      {
+        "id": "off_00009htYpSCXrwaB9Dn002",
+        "live_mode": false,
+        "total_amount": "60.00",
+        "total_currency": "USD",
+        "base_amount": "60.00",
+        "base_currency": "USD",
+        "tax_amount": "0.00",
+        "tax_currency": "USD",
+        "owner": {
+          "id": "arl_00009VME7D6ivUu8dn35WK",
+          "name": "Duffel Airways",
+          "iata_code": "ZZ",
+          "logo_symbol_url": null,
+          "logo_lockup_url": null,
+          "conditions_of_carriage_url": null
+        },
+        "expires_at": "2026-11-26T12:00:00.000Z",
+        "created_at": "2026-11-26T11:30:00.000Z",
+        "updated_at": "2026-11-26T11:30:00.000Z",
+        "slices": [
+          {
+            "id": "sli_b",
+            "origin": {
+              "type": "airport",
+              "id": "arp_blr_in",
+              "iata_code": "BLR",
+              "icao_code": null,
+              "name": "Kempegowda International Airport",
+              "city_name": "Bengaluru",
+              "iata_city_code": "BLR",
+              "iata_country_code": "IN",
+              "time_zone": "Asia/Kolkata",
+              "latitude": null,
+              "longitude": null,
+              "city": null
+            },
+            "destination": {
+              "type": "airport",
+              "id": "arp_goi_in",
+              "iata_code": "GOI",
+              "icao_code": null,
+              "name": "Dabolim Airport",
+              "city_name": "Goa",
+              "iata_city_code": "GOI",
+              "iata_country_code": "IN",
+              "time_zone": "Asia/Kolkata",
+              "latitude": null,
+              "longitude": null,
+              "city": null
+            },
+            "duration": "PT4H20M",
+            "segments": [
+              {
+                "id": "seg_b1",
+                "origin": {
+                  "type": "airport",
+                  "id": "arp_blr_in",
+                  "iata_code": "BLR",
+                  "icao_code": null,
+                  "name": "Kempegowda International Airport",
+                  "city_name": "Bengaluru",
+                  "iata_city_code": "BLR",
+                  "iata_country_code": "IN",
+                  "time_zone": "Asia/Kolkata",
+                  "latitude": null,
+                  "longitude": null,
+                  "city": null
+                },
+                "destination": {
+                  "type": "airport",
+                  "id": "arp_hyd_in",
+                  "iata_code": "HYD",
+                  "icao_code": null,
+                  "name": "Rajiv Gandhi International Airport",
+                  "city_name": "Hyderabad",
+                  "iata_city_code": "HYD",
+                  "iata_country_code": "IN",
+                  "time_zone": "Asia/Kolkata",
+                  "latitude": null,
+                  "longitude": null,
+                  "city": null
+                },
+                "departing_at": "2026-12-04T06:00:00",
+                "arriving_at": "2026-12-04T07:20:00",
+                "duration": "PT1H20M",
+                "marketing_carrier": {
+                  "id": "arl_00009VME7D6ivUu8dn35WK",
+                  "name": "Duffel Airways",
+                  "iata_code": "ZZ",
+                  "logo_symbol_url": null,
+                  "logo_lockup_url": null,
+                  "conditions_of_carriage_url": null
+                },
+                "operating_carrier": {
+                  "id": "arl_00009VME7D6ivUu8dn35WK",
+                  "name": "Duffel Airways",
+                  "iata_code": "ZZ",
+                  "logo_symbol_url": null,
+                  "logo_lockup_url": null,
+                  "conditions_of_carriage_url": null
+                },
+                "marketing_carrier_flight_number": "7101",
+                "operating_carrier_flight_number": "7101",
+                "passengers": [
+                  {
+                    "passenger_id": "pas_00009hj8USM7Ncg31cBCLL",
+                    "cabin_class": "economy",
+                    "cabin_class_marketing_name": "Economy",
+                    "baggages": [
+                      {
+                        "type": "checked",
+                        "quantity": 1
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "seg_b2",
+                "origin": {
+                  "type": "airport",
+                  "id": "arp_hyd_in",
+                  "iata_code": "HYD",
+                  "icao_code": null,
+                  "name": "Rajiv Gandhi International Airport",
+                  "city_name": "Hyderabad",
+                  "iata_city_code": "HYD",
+                  "iata_country_code": "IN",
+                  "time_zone": "Asia/Kolkata",
+                  "latitude": null,
+                  "longitude": null,
+                  "city": null
+                },
+                "destination": {
+                  "type": "airport",
+                  "id": "arp_goi_in",
+                  "iata_code": "GOI",
+                  "icao_code": null,
+                  "name": "Dabolim Airport",
+                  "city_name": "Goa",
+                  "iata_city_code": "GOI",
+                  "iata_country_code": "IN",
+                  "time_zone": "Asia/Kolkata",
+                  "latitude": null,
+                  "longitude": null,
+                  "city": null
+                },
+                "departing_at": "2026-12-04T09:00:00",
+                "arriving_at": "2026-12-04T10:20:00",
+                "duration": "PT1H20M",
+                "marketing_carrier": {
+                  "id": "arl_00009VME7D6ivUu8dn35WK",
+                  "name": "Duffel Airways",
+                  "iata_code": "ZZ",
+                  "logo_symbol_url": null,
+                  "logo_lockup_url": null,
+                  "conditions_of_carriage_url": null
+                },
+                "operating_carrier": {
+                  "id": "arl_00009VME7D6ivUu8dn35WK",
+                  "name": "Duffel Airways",
+                  "iata_code": "ZZ",
+                  "logo_symbol_url": null,
+                  "logo_lockup_url": null,
+                  "conditions_of_carriage_url": null
+                },
+                "marketing_carrier_flight_number": "7102",
+                "operating_carrier_flight_number": "7102",
+                "passengers": [
+                  {
+                    "passenger_id": "pas_00009hj8USM7Ncg31cBCLL",
+                    "cabin_class": "economy",
+                    "cabin_class_marketing_name": "Economy",
+                    "baggages": [
+                      {
+                        "type": "checked",
+                        "quantity": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "conditions": {
+              "change_before_departure": null
+            },
+            "fare_brand_name": "Basic"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": {
+            "allowed": true,
+            "penalty_amount": "10.00",
+            "penalty_currency": "USD"
+          },
+          "refund_before_departure": {
+            "allowed": true,
+            "penalty_amount": "20.00",
+            "penalty_currency": "USD"
+          }
+        },
+        "passengers": [
+          {
+            "id": "pas_00009hj8USM7Ncg31cBCLL",
+            "type": "adult",
+            "age": null,
+            "given_name": null,
+            "family_name": null,
+            "loyalty_programme_accounts": []
+          }
+        ],
+        "payment_requirements": {
+          "requires_instant_payment": false,
+          "payment_required_by": "2026-11-27T11:30:00Z",
+          "price_guarantee_expires_at": null
+        }
+      },
+      {
+        "id": "off_00009htYpSCXrwaB9Dn003",
+        "live_mode": false,
+        "total_amount": "50.00",
+        "total_currency": "EUR",
+        "base_amount": "50.00",
+        "base_currency": "EUR",
+        "tax_amount": "0.00",
+        "tax_currency": "EUR",
+        "owner": {
+          "id": "arl_00009VME7D6ivUu8dn35WK",
+          "name": "Duffel Airways",
+          "iata_code": "ZZ",
+          "logo_symbol_url": null,
+          "logo_lockup_url": null,
+          "conditions_of_carriage_url": null
+        },
+        "expires_at": "2026-11-26T12:00:00.000Z",
+        "created_at": "2026-11-26T11:30:00.000Z",
+        "updated_at": "2026-11-26T11:30:00.000Z",
+        "slices": [
+          {
+            "id": "sli_c",
+            "origin": {
+              "type": "airport",
+              "id": "arp_blr_in",
+              "iata_code": "BLR",
+              "icao_code": null,
+              "name": "Kempegowda International Airport",
+              "city_name": "Bengaluru",
+              "iata_city_code": "BLR",
+              "iata_country_code": "IN",
+              "time_zone": "Asia/Kolkata",
+              "latitude": null,
+              "longitude": null,
+              "city": null
+            },
+            "destination": {
+              "type": "airport",
+              "id": "arp_goi_in",
+              "iata_code": "GOI",
+              "icao_code": null,
+              "name": "Dabolim Airport",
+              "city_name": "Goa",
+              "iata_city_code": "GOI",
+              "iata_country_code": "IN",
+              "time_zone": "Asia/Kolkata",
+              "latitude": null,
+              "longitude": null,
+              "city": null
+            },
+            "duration": "PT1H25M",
+            "segments": [
+              {
+                "id": "seg_c",
+                "origin": {
+                  "type": "airport",
+                  "id": "arp_blr_in",
+                  "iata_code": "BLR",
+                  "icao_code": null,
+                  "name": "Kempegowda International Airport",
+                  "city_name": "Bengaluru",
+                  "iata_city_code": "BLR",
+                  "iata_country_code": "IN",
+                  "time_zone": "Asia/Kolkata",
+                  "latitude": null,
+                  "longitude": null,
+                  "city": null
+                },
+                "destination": {
+                  "type": "airport",
+                  "id": "arp_goi_in",
+                  "iata_code": "GOI",
+                  "icao_code": null,
+                  "name": "Dabolim Airport",
+                  "city_name": "Goa",
+                  "iata_city_code": "GOI",
+                  "iata_country_code": "IN",
+                  "time_zone": "Asia/Kolkata",
+                  "latitude": null,
+                  "longitude": null,
+                  "city": null
+                },
+                "departing_at": "2026-12-04T23:55:00",
+                "arriving_at": "2026-12-05T01:20:00",
+                "duration": "PT1H25M",
+                "marketing_carrier": {
+                  "id": "arl_00009VME7D6ivUu8dn35WK",
+                  "name": "Duffel Airways",
+                  "iata_code": "ZZ",
+                  "logo_symbol_url": null,
+                  "logo_lockup_url": null,
+                  "conditions_of_carriage_url": null
+                },
+                "operating_carrier": {
+                  "id": "arl_00009VME7D6ivUu8dn35WK",
+                  "name": "Duffel Airways",
+                  "iata_code": "ZZ",
+                  "logo_symbol_url": null,
+                  "logo_lockup_url": null,
+                  "conditions_of_carriage_url": null
+                },
+                "marketing_carrier_flight_number": "5190",
+                "operating_carrier_flight_number": "5190",
+                "passengers": [
+                  {
+                    "passenger_id": "pas_00009hj8USM7Ncg31cBCLL",
+                    "cabin_class": "economy",
+                    "cabin_class_marketing_name": "Economy",
+                    "baggages": [
+                      {
+                        "type": "checked",
+                        "quantity": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "conditions": {
+              "change_before_departure": null
+            },
+            "fare_brand_name": "Basic"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": null,
+          "refund_before_departure": {
+            "allowed": false,
+            "penalty_amount": null,
+            "penalty_currency": null
+          }
+        },
+        "passengers": [
+          {
+            "id": "pas_00009hj8USM7Ncg31cBCLL",
+            "type": "adult",
+            "age": null,
+            "given_name": null,
+            "family_name": null,
+            "loyalty_programme_accounts": []
+          }
+        ],
+        "payment_requirements": {
+          "requires_instant_payment": false,
+          "payment_required_by": "2026-11-27T11:30:00Z",
+          "price_guarantee_expires_at": null
+        }
+      },
+      {
+        "id": "off_00009htYpSCXrwaB9Dn004",
+        "live_mode": false,
+        "total_amount": "30.00",
+        "total_currency": "CHF",
+        "base_amount": "30.00",
+        "base_currency": "CHF",
+        "tax_amount": "0.00",
+        "tax_currency": "CHF",
+        "owner": {
+          "id": "arl_00009VME7D6ivUu8dn35WK",
+          "name": "Duffel Airways",
+          "iata_code": "ZZ",
+          "logo_symbol_url": null,
+          "logo_lockup_url": null,
+          "conditions_of_carriage_url": null
+        },
+        "expires_at": "2026-11-26T12:00:00.000Z",
+        "created_at": "2026-11-26T11:30:00.000Z",
+        "updated_at": "2026-11-26T11:30:00.000Z",
+        "slices": [
+          {
+            "id": "sli_d",
+            "origin": {
+              "type": "airport",
+              "id": "arp_blr_in",
+              "iata_code": "BLR",
+              "icao_code": null,
+              "name": "Kempegowda International Airport",
+              "city_name": "Bengaluru",
+              "iata_city_code": "BLR",
+              "iata_country_code": "IN",
+              "time_zone": "Asia/Kolkata",
+              "latitude": null,
+              "longitude": null,
+              "city": null
+            },
+            "destination": {
+              "type": "airport",
+              "id": "arp_goi_in",
+              "iata_code": "GOI",
+              "icao_code": null,
+              "name": "Dabolim Airport",
+              "city_name": "Goa",
+              "iata_city_code": "GOI",
+              "iata_country_code": "IN",
+              "time_zone": "Asia/Kolkata",
+              "latitude": null,
+              "longitude": null,
+              "city": null
+            },
+            "duration": "PT1H25M",
+            "segments": [
+              {
+                "id": "seg_d",
+                "origin": {
+                  "type": "airport",
+                  "id": "arp_blr_in",
+                  "iata_code": "BLR",
+                  "icao_code": null,
+                  "name": "Kempegowda International Airport",
+                  "city_name": "Bengaluru",
+                  "iata_city_code": "BLR",
+                  "iata_country_code": "IN",
+                  "time_zone": "Asia/Kolkata",
+                  "latitude": null,
+                  "longitude": null,
+                  "city": null
+                },
+                "destination": {
+                  "type": "airport",
+                  "id": "arp_goi_in",
+                  "iata_code": "GOI",
+                  "icao_code": null,
+                  "name": "Dabolim Airport",
+                  "city_name": "Goa",
+                  "iata_city_code": "GOI",
+                  "iata_country_code": "IN",
+                  "time_zone": "Asia/Kolkata",
+                  "latitude": null,
+                  "longitude": null,
+                  "city": null
+                },
+                "departing_at": "2026-12-04T15:00:00",
+                "arriving_at": "2026-12-04T16:25:00",
+                "duration": "PT1H25M",
+                "marketing_carrier": {
+                  "id": "arl_00009VME7D6ivUu8dn35WK",
+                  "name": "Duffel Airways",
+                  "iata_code": "ZZ",
+                  "logo_symbol_url": null,
+                  "logo_lockup_url": null,
+                  "conditions_of_carriage_url": null
+                },
+                "operating_carrier": {
+                  "id": "arl_00009VME7D6ivUu8dn35WK",
+                  "name": "Duffel Airways",
+                  "iata_code": "ZZ",
+                  "logo_symbol_url": null,
+                  "logo_lockup_url": null,
+                  "conditions_of_carriage_url": null
+                },
+                "marketing_carrier_flight_number": "5150",
+                "operating_carrier_flight_number": "5150",
+                "passengers": [
+                  {
+                    "passenger_id": "pas_00009hj8USM7Ncg31cBCLL",
+                    "cabin_class": "economy",
+                    "cabin_class_marketing_name": "Economy",
+                    "baggages": [
+                      {
+                        "type": "checked",
+                        "quantity": 1
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "conditions": {
+              "change_before_departure": null
+            },
+            "fare_brand_name": "Basic"
+          }
+        ],
+        "conditions": {
+          "change_before_departure": {
+            "allowed": true,
+            "penalty_amount": null,
+            "penalty_currency": null
+          },
+          "refund_before_departure": {
+            "allowed": true,
+            "penalty_amount": null,
+            "penalty_currency": null
+          }
+        },
+        "passengers": [
+          {
+            "id": "pas_00009hj8USM7Ncg31cBCLL",
+            "type": "adult",
+            "age": null,
+            "given_name": null,
+            "family_name": null,
+            "loyalty_programme_accounts": []
+          }
+        ],
+        "payment_requirements": {
+          "requires_instant_payment": false,
+          "payment_required_by": "2026-11-27T11:30:00Z",
+          "price_guarantee_expires_at": null
+        }
+      }
+    ]
+  }
+}

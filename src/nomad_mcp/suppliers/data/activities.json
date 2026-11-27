@@ -1,0 +1,17 @@
+[
+  {"id": "kayaking", "city": "goa", "name": "Kayaking", "start": "08:00", "duration_min": 120, "price_inr": 2500, "cancel_fee_inr": 300, "tags": ["water", "adventure"]},
+  {"id": "scuba", "city": "goa", "name": "Scuba diving", "start": "09:00", "duration_min": 180, "price_inr": 4500, "cancel_fee_inr": 600, "tags": ["water", "adventure"]},
+  {"id": "dolphin-cruise", "city": "goa", "name": "Dolphin cruise", "start": "07:30", "duration_min": 90, "price_inr": 1200, "cancel_fee_inr": 200, "tags": ["water", "family"]},
+  {"id": "spice-farm", "city": "goa", "name": "Spice farm tour", "start": "11:00", "duration_min": 150, "price_inr": 1800, "cancel_fee_inr": 250, "tags": ["food", "family"]},
+
+  {"id": "amer-fort-tour", "city": "jaipur", "name": "Amer Fort guided tour", "start": "09:30", "duration_min": 180, "price_inr": 1500, "cancel_fee_inr": 200, "tags": ["heritage", "family"]},
+  {"id": "balloon-ride", "city": "jaipur", "name": "Hot-air balloon ride", "start": "06:00", "duration_min": 90, "price_inr": 9000, "cancel_fee_inr": 1500, "tags": ["adventure"]},
+
+  {"id": "old-delhi-food-walk", "city": "delhi", "name": "Old Delhi food walk", "start": "10:30", "duration_min": 180, "price_inr": 1800, "cancel_fee_inr": 250, "tags": ["food", "heritage"]},
+
+  {"id": "backwater-cruise", "city": "kochi", "name": "Backwater day cruise", "start": "09:00", "duration_min": 300, "price_inr": 3500, "cancel_fee_inr": 500, "tags": ["water", "family"]},
+  {"id": "kathakali-show", "city": "kochi", "name": "Kathakali show", "start": "18:30", "duration_min": 90, "price_inr": 700, "cancel_fee_inr": 100, "tags": ["culture", "family"]},
+
+  {"id": "desert-safari", "city": "dubai", "name": "Desert safari", "start": "15:30", "duration_min": 360, "price_inr": 5500, "cancel_fee_inr": 800, "tags": ["adventure", "family"]},
+  {"id": "burj-observation", "city": "dubai", "name": "Burj Khalifa observation deck", "start": "17:00", "duration_min": 90, "price_inr": 4200, "cancel_fee_inr": 600, "tags": ["sights", "family"]}
+]
