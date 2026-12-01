@@ -67,6 +67,7 @@ function setIndicator(mode, label) {
 }
 
 function refreshIndicator() {
+  el("end-voice").disabled = !state.running;
   if (state.speaking) return setIndicator("speaking", "speaking");
   if (state.busy) return setIndicator("thinking", "thinking");
   if (state.running) return setIndicator("on", "listening");
@@ -295,6 +296,7 @@ function renderReceipts() {
 }
 
 function render(data) {
+  if (data.cancellation_display) el("booking-update").textContent = data.cancellation_display;
   renderBalances(data.balances, data.budget);
   fillList("itinerary", itineraryLines(data.itinerary), "nothing booked yet");
   for (const ev of data.checker_events || []) seenChecker.push(ev);
@@ -397,6 +399,10 @@ async function handleTranscript(text) {
     approved = true;
     el("reply").textContent = data.display || data.say || "";
     render(data);
+    if (data.end_voice) {
+      endVoice(data.say);
+      return;
+    }
     setStatus(modeStatus());
   } catch (err) {
     setStatus("Error: " + err.message);
@@ -455,6 +461,25 @@ function closeLink() {
   if (window.NomadPlayer) window.NomadPlayer.flush();
 }
 
+function endVoice(farewell = "") {
+  state.running = false;
+  state.speaking = false;
+  state.busy = false;
+  clearTimeout(state.joinTimer);
+  state.pending = [];
+  stopRecognition();
+  state.recognition = null;
+  closeLink();
+  window.speechSynthesis?.cancel();
+  if (farewell) {
+    el("reply").textContent = farewell;
+    if (window.speechSynthesis) void speakOne(farewell);
+  }
+  setStatus("Voice session ended. Your itinerary is still here.");
+  el("start").textContent = "Start new session";
+  refreshIndicator();
+}
+
 function failLink(link, message) {
   if (state.link !== link) return;
   closeLink();
@@ -492,6 +517,14 @@ function onLiveText(message) {
     el("reply").textContent = message.text;
     setStatus(message.text);
     if (window.speechSynthesis) void speakOne(message.text);
+  }
+  else if (message.type === "end_voice") endVoice(message.text);
+  else if (message.type === "cancellation_speech") {
+    el("reply").textContent = message.text;
+    if (window.speechSynthesis) {
+      window.NomadPlayer.flush();
+      void speakOne(message.text);
+    }
   }
   else if (message.type === "turn") {
     el("reply").textContent = message.display || "";
@@ -568,6 +601,7 @@ function setupRecognition() {
   rec.continuous = true;
   rec.interimResults = true;
   rec.onresult = (event) => {
+    if (state.recognition !== rec || !state.running) return;
     for (let i = event.resultIndex; i < event.results.length; i++) {
       const result = event.results[i];
       if (result.isFinal) enqueueTranscript(result[0].transcript, JOIN_FRAGMENTS_MS);
@@ -606,6 +640,7 @@ async function start() {
   clearTimeout(state.joinTimer);
   state.pending = [];
   state.balances = null;
+  el("booking-update").textContent = "";
   seenChecker.length = 0;
   seenReceipts.clear();
   state.busy = false;
@@ -654,6 +689,7 @@ async function submitText(event) {
 }
 
 el("start").addEventListener("click", start);
+el("end-voice").addEventListener("click", () => endVoice());
 el("flight-source").addEventListener("change", showFlightSource);
 void loadFlightSources();
 el("browser-fallback").addEventListener("click", resumeBrowserVoice);

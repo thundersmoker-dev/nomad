@@ -146,6 +146,14 @@ def test_a_closed_live_socket_is_reported_and_stops_forwarding_audio():
     assert result["sent"].count("bin:3200") == 1  # the frame sent after the close was dropped
 
 
+def test_end_voice_button_stops_the_microphone_and_keeps_the_trip_visible():
+    result = run("live_end_voice")
+    assert result["micStops"] == 1
+    assert result["sent"].count("bin:3200") == 1
+    assert result["indicator"] == "idle"
+    assert result["reply"] == "Trip ready." and "5,000" in result["sum"]
+
+
 def test_downsampling_handles_common_input_rates_into_100ms_frames():
     result = run("downsample")
 

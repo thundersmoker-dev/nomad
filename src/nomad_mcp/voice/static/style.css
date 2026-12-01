@@ -56,6 +56,8 @@ h2 { font: 800 1.18rem/1.25 "Manrope", system-ui, sans-serif; letter-spacing: -.
 .email-field input { width: 100%; }
 .email-field p, .status { margin-top: 5px; font-size: .79rem; color: var(--muted); line-height: 1.4; }
 .status:empty { display: none; }
+.booking-update { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: #edf8f3; color: #14624b; font-size: .83rem; }
+.booking-update:empty { display: none; }
 .source-field { display: grid; gap: 5px; margin-top: 14px; }
 .source-field label { font-size: .8rem; font-weight: 750; }
 .source-field select { width: 100%; }

@@ -4,7 +4,7 @@ from booking_harness import FRIDAY, make_world
 
 
 def test_selected_source_is_used_for_search_hold_and_commit_without_changing_other_sessions(monkeypatch):
-    world = make_world(SERPAPI_KEY="test-key")
+    world = make_world(SERPAPI_KEY="test-key", FLIGHTS_SOURCE="simulated")
     service = world.service
     alternate = Mock(wraps=world.supplier)
     factory = Mock(return_value=alternate)

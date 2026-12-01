@@ -32,7 +32,8 @@ const sleep = (ms) => new Promise((resolve) => realSetTimeout(resolve, ms));
 function element() {
   return {
     textContent: "", className: "", innerHTML: "", disabled: false, value: "", style: {},
-    addEventListener() {}, appendChild(child) { (this.children = this.children || []).push(child); }, insertRow() { return { insertCell: element }; },
+    addEventListener(event, handler) { (this.handlers ||= {})[event] = handler; },
+    appendChild(child) { (this.children = this.children || []).push(child); }, insertRow() { return { insertCell: element }; },
   };
 }
 
@@ -258,6 +259,13 @@ const optionValues = () => (elements["voice-mode"].children || []).map((option) 
       await sleep(20);
       second.receive({ type: "final", text: "and the hotel" });
       await sleep(400);
+    } else if (scenario === "live_end_voice") {
+      fakeMic.onFrame(frame(1600));
+      ws.receive({ type: "turn", display: "Trip ready.", balances: { available: 500000 }, budget: 500000 });
+      elements["end-voice"].handlers.click();
+      fakeMic.onFrame(frame(1600));
+      log.reply = elements.reply.textContent;
+      log.sum = elements.sum.textContent;
     } else if (scenario === "live_error_then_close") {
       ws.receive({ type: "error", message: "The live conversation ended. Press Restart to talk again." });
       ws.onclose({ code: 1000 });

@@ -118,7 +118,7 @@ Copy `.env.example` to `.env` (the run script does it for you). All are optional
 | `AGENT` | `gemini`, `openai_compat` or `rules`. Empty: gemini if `GEMINI_API_KEY` is set, else rules |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | free key from aistudio.google.com/apikey; default model `gemini-3.5-flash-lite` (the 2.5 models are closed to new keys) |
 | `OPENAI_COMPAT_BASE_URL`, `_API_KEY`, `_MODEL` | Groq (`https://api.groq.com/openai/v1`) or Ollama (`http://localhost:11434/v1`) |
-| `FLIGHTS_SOURCE`, `DUFFEL_TOKEN` | `simulated` (default) or `duffel` with a test-mode token |
+| `FLIGHTS_SOURCE`, `SERPAPI_KEY`, `DUFFEL_TOKEN` | `auto` defaults to live SerpApi fares when a key is configured, otherwise `simulated`. Choose `simulated` for the scripted finale or `duffel` with a test-mode token. |
 | `RECEIPT_SIGNING_KEY` | base64 of 32 random bytes; empty generates an ephemeral key at startup |
 | `DATABASE_PATH` | SQLite file, default `./nomad.db` |
 | `HOLD_MINUTES` | hold lifetime, default 10 |

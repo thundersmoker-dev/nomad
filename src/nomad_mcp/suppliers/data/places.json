@@ -59,6 +59,31 @@
       "city": "ahmedabad",
       "tz": "Asia/Kolkata",
       "country": "IN"
+    },
+    "NAG": {
+      "city": "nagpur",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "LKO": {
+      "city": "lucknow",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "IXC": {
+      "city": "chandigarh",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "GAU": {
+      "city": "guwahati",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
+    },
+    "BBI": {
+      "city": "bhubaneswar",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
     }
   },
   "cities": {
@@ -108,6 +133,26 @@
     },
     "ahmedabad": {
       "name": "Ahmedabad",
+      "tz": "Asia/Kolkata"
+    },
+    "nagpur": {
+      "name": "Nagpur",
+      "tz": "Asia/Kolkata"
+    },
+    "lucknow": {
+      "name": "Lucknow",
+      "tz": "Asia/Kolkata"
+    },
+    "chandigarh": {
+      "name": "Chandigarh",
+      "tz": "Asia/Kolkata"
+    },
+    "guwahati": {
+      "name": "Guwahati",
+      "tz": "Asia/Kolkata"
+    },
+    "bhubaneswar": {
+      "name": "Bhubaneswar",
       "tz": "Asia/Kolkata"
     }
   },

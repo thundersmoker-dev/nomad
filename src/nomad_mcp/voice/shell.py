@@ -14,14 +14,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
-from nomad_mcp.constants import UtteranceSource
+from nomad_mcp.constants import ReceiptKind, UtteranceSource
 from nomad_mcp.ledger import Ledger
 from nomad_mcp.receipts import Receipt, ReceiptStore
 from nomad_mcp.sessions import NewSession, SessionStore
 from nomad_mcp.voice.agent import Agent, AgentSession
 from nomad_mcp.voice.checker import Amount, check, extract_amounts, plant_misquote
 from nomad_mcp.voice.delivery import EMAIL_PATTERN, GmailSender, ItineraryDelivery
-from nomad_mcp.voice.prompts import AGENT_FAILURE_SAY, CHECK_PREFIX, NO_RECEIPT_SAY
+from nomad_mcp.voice.prompts import AGENT_FAILURE_SAY, CHECK_PREFIX, NO_RECEIPT_SAY, VOICE_ENDED_SAY, wants_to_end_voice
 
 logger = logging.getLogger(__name__)
 
@@ -124,16 +124,30 @@ class VoiceShell:
         runtime = self._authenticate(session_id, voice_key)
         text = _validated_transcript(transcript)
         async with runtime.lock:
+            if wants_to_end_voice(text):
+                runtime.last_say = VOICE_ENDED_SAY
+                return {**self._snapshot(session_id, VOICE_ENDED_SAY, VOICE_ENDED_SAY, []), "end_voice": True}
             heard = self._sessions.record_utterance(session_id, text, UtteranceSource.VOICE_SHELL)
             reply = await self.delivery_reply(session_id, text)
             if reply is None:
                 reply = await self._ask_agent(AgentSession(session_id, runtime.mcp_token), text)
+            cancellations = [
+                receipt for receipt in self._receipts.for_session(session_id)
+                if receipt.kind == ReceiptKind.CHANGE and receipt.created_at >= heard.created_at
+                and (" is cancelled with " in receipt.say or " are cancelled with " in receipt.say)
+                and "the old booking is cancelled" not in receipt.say
+            ]
+            if cancellations and (len(cancellations) > 1 or "cancelled" not in (reply or "").lower()):
+                reply = " ".join(receipt.say for receipt in cancellations)
             if reply is None:
                 say, display, events = AGENT_FAILURE_SAY, AGENT_FAILURE_SAY, []
             else:
                 say, display, events = self._guard(session_id, runtime, reply, since=heard.created_at)
             runtime.last_say = say
-            return self._snapshot(session_id, say, display, events)
+            snapshot = self._snapshot(session_id, say, display, events)
+            if cancellations:
+                snapshot["cancellation_display"] = " ".join(receipt.display for receipt in cancellations)
+            return snapshot
 
     def state(self, session_id: str, voice_key: str) -> dict[str, Any]:
         self._authenticate(session_id, voice_key)

@@ -7,6 +7,7 @@ import pytest
 from google.genai import types as genai_types
 
 from nomad_mcp.receipts import ReceiptLine
+from nomad_mcp.voice.agent import ToolOutcome
 from nomad_mcp.voice.prompts import CHECK_PREFIX, LIVE_SYSTEM_PROMPT
 from nomad_mcp.voice.routes import PATH_LIVE, PATH_SESSION, PATH_SPEECH
 from nomad_mcp.voice.shell import VoiceShell
@@ -259,6 +260,30 @@ def test_tool_results_go_back_with_the_id_the_model_sent(make_live):
     [response] = live.session.sent_of("tool_response")[0]["function_responses"]
     assert (response.id, response.name) == ("call-7", "search_flights")
     assert response.response == {"say": "ok"}
+
+
+def test_successful_cancellation_is_reported_even_if_gemini_omits_it(make_live, monkeypatch):
+    live = make_live([
+        heard("Yes"), tool_call("cancel-1", "apply_change"), after_tool_response(),
+        said("Anything else?"), turn_complete(),
+    ])
+    message = "Done. The hotel is cancelled."
+
+    async def apply(name, arguments):
+        return ToolOutcome("", False, {
+            "ok": True, "action": "cancel", "say": message, "display": message,
+        })
+
+    monkeypatch.setattr(live.toolbox, "call", apply)
+    frames = run_conversation(live, until="cancellation_speech")
+    assert next(frame for frame in frames if is_type("turn")(frame))["cancellation_display"] == message
+    assert frames[-1]["text"] == message
+
+
+def test_explicit_end_emits_a_mic_stop_event(make_live):
+    live = make_live([heard("Stop listening please."), said("Goodbye."), turn_complete()])
+    frames = run_conversation(live, until="end_voice")
+    assert "stopped listening" in frames[-1]["text"]
 
 
 # ---- what the browser sees ----

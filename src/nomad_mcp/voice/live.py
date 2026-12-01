@@ -17,6 +17,7 @@ from typing import Any
 
 from google.genai import types as genai_types
 
+from nomad_mcp.constants import Action
 from nomad_mcp.voice.agent import AgentSession, ToolboxFactory, _gemini_declaration, _gemini_response_payload
 from nomad_mcp.voice.audio import (
     BROWSER_GONE,
@@ -32,7 +33,7 @@ from nomad_mcp.voice.audio import (
     stop_task,
     wav_to_pcm,
 )
-from nomad_mcp.voice.prompts import LIVE_SYSTEM_PROMPT
+from nomad_mcp.voice.prompts import LIVE_SYSTEM_PROMPT, VOICE_ENDED_SAY, wants_to_end_voice
 from nomad_mcp.voice.shell import MAX_TRANSCRIPT_CHARS, VoiceShell
 
 logger = logging.getLogger(__name__)
@@ -109,6 +110,7 @@ class _Turn:
     heard_arrived: asyncio.Event = field(default_factory=asyncio.Event)
     heard_changed: asyncio.Event = field(default_factory=asyncio.Event)
     since: str | None = None  # when the traveller's words were recorded; receipts must be newer
+    cancellations: list[tuple[str, str]] = field(default_factory=list)
 
     def heard_text(self) -> str:
         return "".join(self.heard).strip()[:MAX_TRANSCRIPT_CHARS]
@@ -371,6 +373,8 @@ class _Conversation:
                 return [_function_response(call, {"error": TOOL_INTERRUPTED}) for call in calls]
             if turn.is_filler():
                 return [_function_response(call, {"error": "Wait for the traveller to finish speaking."}) for call in calls]
+            if wants_to_end_voice(turn.heard_text()):
+                return [_function_response(call, {"error": "The traveller ended the voice session."}) for call in calls]
             self._record_heard_once(turn)
         except Exception:
             # Fail closed: without the traveller's words on record no tool may run, or a confirmation could be invented.
@@ -379,7 +383,7 @@ class _Conversation:
         responses = []
         for call in calls:
             if turn is self._turn:
-                responses.append(await self._run_tool(call))
+                responses.append(await self._run_tool(call, turn))
             else:
                 responses.append(_function_response(call, {"error": TOOL_INTERRUPTED}))
         return responses
@@ -399,7 +403,7 @@ class _Conversation:
             except TimeoutError:
                 return
 
-    async def _run_tool(self, call: Any) -> genai_types.FunctionResponse:
+    async def _run_tool(self, call: Any, turn: _Turn) -> genai_types.FunctionResponse:
         try:
             action = ACTION_LABELS.get(call.name)
             if action and self._bridge.shell.has_delivery(self._session.session_id):
@@ -408,7 +412,12 @@ class _Conversation:
         except Exception:
             logger.exception("tool %s failed for session %s", call.name, self._session.session_id)
             return _function_response(call, {"error": TOOL_FAILED_ERROR})
-        return _function_response(call, _gemini_response_payload(outcome))
+        payload = _gemini_response_payload(outcome)
+        if call.name == "apply_change" and payload.get("ok") and payload.get("action") in (Action.CANCEL, Action.CANCEL_NIGHTS):
+            say, display = payload.get("say"), payload.get("display")
+            if isinstance(say, str) and say and isinstance(display, str):
+                turn.cancellations.append((say, display))
+        return _function_response(call, payload)
 
     # ---- the checker, after the model has spoken ----
 
@@ -430,6 +439,8 @@ class _Conversation:
         since = turn.since if turn.since is not None else NO_RECEIPTS_SINCE
         snapshot = self._bridge.shell.guard_spoken(self._session.session_id, said, since=since)
         message = {KEY_TYPE: TYPE_TURN, "display": said, **{key: snapshot[key] for key in SNAPSHOT_KEYS}}
+        if turn.cancellations:
+            message["cancellation_display"] = " ".join(display for _, display in turn.cancellations)
         await send_json(self._browser, message)
         if any(event["blocked"] for event in snapshot["checker_events"]):
             if interrupted:
@@ -437,6 +448,11 @@ class _Conversation:
             else:
                 await self._correct(gemini, snapshot["say"], snapshot["display"])
         if not interrupted:
+            if wants_to_end_voice(turn.heard_text()):
+                await send_json(self._browser, {KEY_TYPE: "end_voice", KEY_TEXT: VOICE_ENDED_SAY})
+                return
+            if turn.cancellations and (len(turn.cancellations) > 1 or not re.search(r"\bcancell?ed\b", said, re.IGNORECASE)):
+                await send_json(self._browser, {KEY_TYPE: "cancellation_speech", KEY_TEXT: " ".join(say for say, _ in turn.cancellations)})
             delivery = await self._bridge.shell.delivery_reply(self._session.session_id, turn.heard_text())
             if delivery:
                 await send_json(self._browser, {KEY_TYPE: "delivery", "text": delivery})

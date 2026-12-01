@@ -19,6 +19,12 @@ def test_no_keys_means_rules_agent_and_safe_defaults():
     assert settings.database_path == "./nomad.db"
 
 
+def test_auto_prefers_serpapi_when_configured_and_respects_explicit_simulated():
+    assert load_settings({"SERPAPI_KEY": "key"}).flights_source == FlightsSource.SERPAPI
+    assert load_settings({"FLIGHTS_SOURCE": "auto"}).flights_source == FlightsSource.SIMULATED
+    assert load_settings({"SERPAPI_KEY": "key", "FLIGHTS_SOURCE": "simulated"}).flights_source == FlightsSource.SIMULATED
+
+
 def test_gemini_key_selects_gemini_by_default():
     settings = load_settings({"GEMINI_API_KEY": "k"})
     assert settings.agent == AgentName.GEMINI

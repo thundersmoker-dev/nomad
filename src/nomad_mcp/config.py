@@ -71,6 +71,10 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         env = os.environ
 
     gemini_api_key = _text(env, "GEMINI_API_KEY")
+    serpapi_key = _text(env, "SERPAPI_KEY")
+    flights_source = _choice(env, "FLIGHTS_SOURCE", (*FlightsSource.ALL, "auto"), "auto")
+    if flights_source == "auto":
+        flights_source = FlightsSource.SERPAPI if serpapi_key else FlightsSource.SIMULATED
     port = _positive_int(env, "PORT", DEFAULT_PORT)
     settings = Settings(
         gemini_api_key=gemini_api_key,
@@ -80,8 +84,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         openai_compat_api_key=_text(env, "OPENAI_COMPAT_API_KEY"),
         openai_compat_model=_text(env, "OPENAI_COMPAT_MODEL"),
         duffel_token=_text(env, "DUFFEL_TOKEN"),
-        serpapi_key=_text(env, "SERPAPI_KEY"),
-        flights_source=_choice(env, "FLIGHTS_SOURCE", FlightsSource.ALL, FlightsSource.SIMULATED),
+        serpapi_key=serpapi_key,
+        flights_source=flights_source,
         receipt_signing_key=_text(env, "RECEIPT_SIGNING_KEY"),
         database_path=_text(env, "DATABASE_PATH") or DEFAULT_DATABASE_PATH,
         hold_minutes=_positive_int(env, "HOLD_MINUTES", DEFAULT_HOLD_MINUTES),

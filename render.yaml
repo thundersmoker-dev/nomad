@@ -20,8 +20,10 @@ services:
         sync: false
       - key: DUFFEL_TOKEN
         sync: false
+      - key: SERPAPI_KEY
+        sync: false
       - key: FLIGHTS_SOURCE
-        value: simulated
+        value: auto
       - key: RECEIPT_SIGNING_KEY
         sync: false
       - key: DATABASE_PATH
