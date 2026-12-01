@@ -84,6 +84,11 @@
       "city": "bhubaneswar",
       "tz": "Asia/Kolkata",
       "country": "IN"
+    },
+    "UDR": {
+      "city": "udaipur",
+      "tz": "Asia/Kolkata",
+      "country": "IN"
     }
   },
   "cities": {
@@ -153,6 +158,10 @@
     },
     "bhubaneswar": {
       "name": "Bhubaneswar",
+      "tz": "Asia/Kolkata"
+    },
+    "udaipur": {
+      "name": "Udaipur",
       "tz": "Asia/Kolkata"
     }
   },

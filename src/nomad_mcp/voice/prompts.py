@@ -164,7 +164,7 @@ RULES_TOOL_FAILED_SAY = "Something went wrong with that request. Please try agai
 
 KNOWN_CITIES = (
     "bangalore", "bengaluru", "goa", "jaipur", "kochi", "cochin", "dubai",
-    "delhi", "hyderabad", "mumbai", "chennai",
+    "delhi", "hyderabad", "mumbai", "chennai", "udaipur",
 )  # fmt: skip
 DEFAULT_ORIGIN = "Bangalore"
 DEFAULT_TRIP_NIGHTS = 3  # the finale's Friday to Monday
