@@ -127,6 +127,10 @@ Copy `.env.example` to `.env` (the run script does it for you). All are optional
 | `PORT` | listen port (default 8000); `run_local.sh` reads it from `.env`. The assistant reaches `/mcp` over loopback on the port actually served |
 | `PUBLIC_BASE_URL` | informational only; leave empty |
 
+SerpApi searches accept airport codes and look up unfamiliar city names through Google Flights
+autocomplete. If several airports match, choose an airport code before retrying. Airport time zones
+for routes outside the demo catalogue come from [airportsdata](https://github.com/mborsetti/airportsdata).
+
 ## Tests and the fault report
 
 ```bash

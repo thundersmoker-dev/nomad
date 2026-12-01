@@ -11,7 +11,7 @@ import pytest
 from nomad_mcp.constants import OptionKind
 from nomad_mcp.money import rupees
 from nomad_mcp.suppliers import SupplierBooking
-from nomad_mcp.suppliers.base import Attr, OptionNotFound, PolicyKey, SupplierError, TimeOfDay
+from nomad_mcp.suppliers.base import Attr, OptionNotFound, PolicyKey, SupplierError, TimeOfDay, UnknownPlace
 from nomad_mcp.suppliers.serpapi import (
     ASSUMED_CANCEL_FEE,
     ASSUMED_CHANGE_FEE,
@@ -64,6 +64,47 @@ def test_search_asks_google_flights_for_one_way_nonstop_rupee_fares_from_india()
     assert params["engine"] == "google_flights" and params["type"] == "2" and params["stops"] == "1"
     assert (params["departure_id"], params["arrival_id"], params["outbound_date"]) == ("BLR", "GOI", "2026-12-04")
     assert (params["currency"], params["gl"]) == ("INR", "in")
+
+
+def test_unknown_city_resolves_then_reprices_after_a_supplier_restart():
+    original = json.loads(FIXTURE.read_text(encoding="utf-8"))["best_flights"][0]
+    original["flights"][0]["arrival_airport"] = {"id": "SIN", "time": "2026-12-04 23:30"}
+    requests = []
+
+    def respond(request):
+        params = request.url.params
+        requests.append(params["engine"])
+        if params["engine"] == "google_flights_autocomplete":
+            assert params["q"] == "singapore"
+            return httpx.Response(200, json={"suggestions": [
+                {"name": "Changi Airport", "airports": [{"id": "SIN", "city": "Singapore"}]},
+                {"name": "Nearby airports", "airports": [{"id": "JHB", "city": "Johor Bahru"}]},
+            ]})
+        assert params["arrival_id"] == "SIN"
+        return httpx.Response(200, json={"best_flights": [original]})
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as client:
+        supplier = SerpApiSupplier(KEY, client=client)
+        [option] = supplier.search(OptionKind.FLIGHT, origin="Bengaluru", destination="Singapore", date=DAY)
+        assert option.end.tzinfo == ZoneInfo("Asia/Singapore")
+        assert option.attrs[Attr.DESTINATION_CITY] == "Singapore"
+        assert supplier.search(OptionKind.FLIGHT, origin="BLR", destination="Singapore", date=DAY) == [option]
+        restarted = SerpApiSupplier(KEY, client=client)
+        assert restarted.reprice(option.id) == option.price_paise
+        booked = restarted.book(option, "test-session")
+        cancelled = restarted.cancel(SupplierBooking(option, booked["supplier_ref"], booked["pnr"]))
+        assert sum(cancelled.values()) == option.price_paise
+    assert requests == ["google_flights_autocomplete", "google_flights", "google_flights"]
+
+
+def test_multiple_airports_require_a_choice_before_spending_a_fare_search():
+    fake = FakeSerpApi(body={"suggestions": [{
+        "name": "Tokyo", "airports": [{"id": "HND", "name": "Haneda"}, {"id": "NRT", "name": "Narita"}],
+    }]})
+    supplier, _, _ = make(fake)
+    with pytest.raises(UnknownPlace, match=r"Haneda \(HND\).*Narita \(NRT\)"):
+        supplier.search(OptionKind.FLIGHT, origin="Bengaluru", destination="Tokyo", date=DAY)
+    assert [request.url.params["engine"] for request in fake.requests] == ["google_flights_autocomplete"]
 
 
 def test_real_indian_flights_become_options_in_local_time_and_paise():

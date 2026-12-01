@@ -391,6 +391,7 @@ async function handleTranscript(text) {
   el("transcript").textContent = text;
   state.busy = true;
   refreshIndicator();
+  window.NomadPlayer?.startThinking?.();
   let reply = ERROR_SAY;
   let approved = false;
   try {
@@ -407,6 +408,8 @@ async function handleTranscript(text) {
   } catch (err) {
     setStatus("Error: " + err.message);
     el("reply").textContent = ERROR_SAY;
+  } finally {
+    window.NomadPlayer?.stopThinking?.();
   }
   state.speaking = true;
   stopRecognition();
@@ -452,6 +455,7 @@ async function startLinkMic(link) {
 }
 
 function closeLink() {
+  window.NomadPlayer?.stopThinking?.();
   const link = state.link;
   state.link = null;
   if (!link) return;
@@ -502,15 +506,24 @@ function resumeBrowserVoice() {
 }
 
 function onLiveText(message) {
-  if (message.type === "heard") el("transcript").textContent = message.text;
-  else if (message.type === "said") el("reply").textContent = message.text;
+  if (message.type === "heard") {
+    if (!message.final) window.NomadPlayer?.stopThinking?.();
+    el("transcript").textContent = message.text;
+  }
+  else if (message.type === "said") {
+    window.NomadPlayer?.stopThinking?.();
+    el("reply").textContent = message.text;
+  }
   else if (message.type === "interrupted") {
     window.NomadPlayer.flush();
     window.speechSynthesis?.cancel();
   }
-  else if (message.type === "action") {
-    setStatus(message.text);
-    if (!state.speaking) setIndicator("thinking", "thinking");
+  else if (message.type === "action" || message.type === "thinking") {
+    if (message.text) setStatus(message.text);
+    if (!state.speaking) {
+      window.NomadPlayer?.startThinking?.();
+      setIndicator("thinking", "thinking");
+    }
   }
   else if (message.type === "delivery") {
     window.NomadPlayer.flush();
@@ -527,6 +540,7 @@ function onLiveText(message) {
     }
   }
   else if (message.type === "turn") {
+    window.NomadPlayer?.stopThinking?.();
     el("reply").textContent = message.display || "";
     render(message);
     setStatus("");
@@ -554,6 +568,7 @@ function onLinkMessage(link, event) {
     link.ready = true;
     startLinkMic(link);
   } else if (message.type === "error") {
+    window.NomadPlayer?.stopThinking?.();
     if (state.link === link) link.lastError = message.message;
     setStatus("Voice error: " + message.message);
   } else if (state.mode === MODE_LIVE) onLiveText(message);
@@ -626,7 +641,7 @@ async function start() {
   const email = el("traveller-email");
   if (email.required && !email.reportValidity()) return;
   el("start").disabled = true;
-  if (el("voice-mode").value !== MODE_BROWSER && window.NomadPlayer) window.NomadPlayer.unlock();
+  if (window.NomadPlayer) window.NomadPlayer.unlock();
   try {
     await createSession();
   } catch (err) {

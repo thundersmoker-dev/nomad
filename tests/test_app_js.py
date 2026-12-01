@@ -173,6 +173,13 @@ def test_a_flush_ends_a_wav_reply_that_was_playing():
     assert result["resolved"] is True
 
 
+def test_typing_only_starts_after_the_delay_and_stops_on_flush():
+    result = run("player_thinking_taps")
+    assert result["early"] == 0
+    assert 0 < result["peak"] < 0.02
+    assert result["stopped"] and result["stoppedAt"] == result["final"]
+
+
 def test_live_room_tone_is_quiet_and_stops_with_the_scheduled_speech():
     result = run("player_live_room_tone")
     assert result["silent"] and result["stopped"]

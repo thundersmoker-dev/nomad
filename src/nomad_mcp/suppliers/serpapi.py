@@ -16,8 +16,12 @@ import time
 import uuid
 from collections.abc import Callable
 from datetime import date, datetime, timedelta
+from functools import lru_cache
 from typing import Any
+from unicodedata import normalize
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import airportsdata
 import httpx
 
 from nomad_mcp.constants import OptionKind
@@ -39,7 +43,7 @@ from nomad_mcp.suppliers.base import (
     matches_time_of_day,
     require_time_of_day,
 )
-from nomad_mcp.suppliers.places import Places
+from nomad_mcp.suppliers.places import Airport, Places
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +64,16 @@ NO_RESULTS_PREFIX = "Google Flights hasn't returned any results"
 ONE_WAY = "2"
 NONSTOP_ONLY = "1"
 QUERY_DEFAULTS = {"engine": "google_flights", "type": ONE_WAY, "stops": NONSTOP_ONLY, "currency": "INR", "gl": "in", "hl": "en"}
+AIRPORT_LOOKUP_PARAMS = {"engine": "google_flights_autocomplete", "gl": "in", "hl": "en"}
+
+
+@lru_cache(maxsize=1)
+def _world_airports() -> dict:
+    return airportsdata.load("IATA")
+
+
+def _place_key(text: str) -> str:
+    return "".join(character for character in normalize("NFKD", text.casefold()) if character.isalnum())
 
 
 class SerpApiAttr:
@@ -85,6 +99,7 @@ class SerpApiSupplier:
         self._places = places or Places()
         self._clock = clock
         self._searches: dict[tuple[str, str, date], tuple[float, list[Option]]] = {}
+        self._cached_airport_lookup = lru_cache(maxsize=512)(self._discover_airport)
 
     # -- Supplier protocol -------------------------------------------------
 
@@ -130,9 +145,80 @@ class SerpApiSupplier:
         self, origin: str, destination: str, date: date, time_of_day: str = TimeOfDay.ANY, **_: Any
     ) -> list[Option]:
         require_time_of_day(time_of_day)  # before spending a search
-        options = self._route(self._places.airport(origin).code, self._places.airport(destination).code, as_date(date, "date"))
+        day = as_date(date, "date")
+        options = self._route(self._airport_code(origin), self._airport_code(destination), day)
         wanted = [option for option in options if matches_time_of_day(option.start, time_of_day)]
         return sorted(wanted, key=lambda option: (option.start, option.price_paise, option.id))
+
+    def _airport_code(self, text: str) -> str:
+        if not isinstance(text, str) or not text.strip():
+            raise UnknownPlace("Please give a city name or airport code.")
+        name = " ".join(text.split())
+        try:
+            return self._places.airport(name).code
+        except UnknownPlace:
+            code = name.upper()
+            if len(code) == 3 and code in _world_airports():
+                return self._airport_details(code)[0].code
+        code, error = self._cached_airport_lookup(name.casefold())
+        if code is None:
+            raise UnknownPlace(error)
+        return code
+
+    def _discover_airport(self, name: str) -> tuple[str | None, str]:
+        response, body = self._request({**AIRPORT_LOOKUP_PARAMS, "q": name})
+        if response.status_code >= httpx.codes.BAD_REQUEST or body is None:
+            raise SupplierError(f"SerpApi airport lookup failed (HTTP {response.status_code}).")
+        suggestions = body.get("suggestions", [])
+        if body.get("error") and "suggestions" not in body:
+            raise SupplierError("SerpApi could not complete the airport lookup.")
+        if not isinstance(suggestions, list):
+            raise SupplierError("SerpApi returned an invalid airport lookup response.")
+        exact: dict[str, str] = {}
+        nearby: dict[str, str] = {}
+        query_key = _place_key(name)
+        for match in suggestions:
+            if not isinstance(match, dict) or not isinstance(match.get("airports"), list):
+                continue
+            city_name = match.get("name") or ""
+            names = {_place_key(str(city_name)), _place_key(f"{city_name} {match.get('description') or ''}")}
+            for airport in match.get("airports", []):
+                if not isinstance(airport, dict):
+                    continue
+                code = airport.get("id")
+                if not isinstance(code, str):
+                    continue
+                try:
+                    _, city = self._airport_details(code)
+                except UnknownPlace:
+                    continue
+                label = f"{airport.get('name') or city} ({code})"
+                nearby[code] = label
+                airport_names = {_place_key(str(airport.get(key) or "")) for key in ("name", "city")}
+                if query_key in names or query_key in airport_names or query_key == _place_key(city):
+                    exact[code] = label
+        if len(exact) == 1:
+            return next(iter(exact)), ""
+        candidates = exact or nearby
+        if candidates:
+            options = ", ".join(list(candidates.values())[:6])
+            return None, f"Which airport did you mean for {name!r}? Use one of these airport codes: {options}."
+        return None, f"I couldn't find an airport for {name!r}. Try a nearby city or a three-letter airport code."
+
+    def _airport_details(self, code: str) -> tuple[Airport, str]:
+        try:
+            airport = self._places.airport_by_code(code)
+            return airport, self._places.city(code).name
+        except UnknownPlace:
+            record = _world_airports().get(code)
+        if record is None:
+            raise UnknownPlace(f"Unknown airport code {code!r}.")
+        try:
+            zone = ZoneInfo(record["tz"])
+        except (KeyError, ValueError, ZoneInfoNotFoundError) as error:
+            raise UnknownPlace(f"I don't have a reliable time zone for airport {code!r}.") from error
+        city = record["city"] or record["name"]
+        return Airport(code, city.casefold(), zone, record["country"]), city
 
     def _route(self, origin: str, destination: str, day: date) -> list[Option]:
         key = (origin, destination, day)
@@ -146,12 +232,8 @@ class SerpApiSupplier:
 
     def _fetch(self, origin: str, destination: str, day: date) -> list[dict[str, Any]]:
         params = {**QUERY_DEFAULTS, "departure_id": origin, "arrival_id": destination,
-                  "outbound_date": day.isoformat(), "api_key": self._api_key}
-        try:
-            response = self._client.get(SERPAPI_URL, params=params)
-        except httpx.HTTPError as error:
-            raise SupplierError(f"SerpApi unreachable: {type(error).__name__}") from error
-        body = _json_or_none(response)
+                  "outbound_date": day.isoformat()}
+        response, body = self._request(params)
         message = (body or {}).get("error")
         if message and message.startswith(NO_RESULTS_PREFIX):
             return []
@@ -159,6 +241,13 @@ class SerpApiSupplier:
             # Never echo the URL: it carries the API key.
             raise SupplierError(f"SerpApi returned HTTP {response.status_code} ({message or 'no error detail'})")
         return body.get("best_flights", []) + body.get("other_flights", [])
+
+    def _request(self, params: dict[str, Any]) -> tuple[httpx.Response, dict[str, Any] | None]:
+        try:
+            response = self._client.get(SERPAPI_URL, params={**params, "api_key": self._api_key})
+        except httpx.HTTPError as error:
+            raise SupplierError(f"SerpApi unreachable: {type(error).__name__}") from error
+        return response, _json_or_none(response)
 
     def _offer_to_option_or_none(self, offer: dict[str, Any]) -> Option | None:
         try:
@@ -174,14 +263,12 @@ class SerpApiSupplier:
         if offer.get("price") is None:
             raise SupplierError("offer has no price (Google Flights shows it as unavailable)")
         leg = legs[0]
-        origin = self._places.airport_by_code(leg["departure_airport"]["id"])
-        destination = self._places.airport_by_code(leg["arrival_airport"]["id"])
+        origin, origin_city = self._airport_details(leg["departure_airport"]["id"])
+        destination, destination_city = self._airport_details(leg["arrival_airport"]["id"])
         start = _local(leg["departure_airport"]["time"], origin.zone)
         end = _local(leg["arrival_airport"]["time"], destination.zone)
         price = rupees(int(offer["price"]))
         flight_no = leg["flight_number"]
-        origin_city = self._places.city(origin.code).name
-        destination_city = self._places.city(destination.code).name
         return Option(
             id=_option_id(origin.code, destination.code, start, flight_no),
             kind=OptionKind.FLIGHT,

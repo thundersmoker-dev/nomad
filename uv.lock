@@ -1,9 +1,18 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.14'",
     "python_full_version < '3.14'",
+]
+
+[[package]]
+name = "airportsdata"
+version = "20261126"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/78/93/2066124e7da894d02948891a8ffa01dd1e94b70fd1e3be6f6fc5c9c5d3c0/airportsdata-20261126.tar.gz", hash = "sha256:bffb15311f0b0de3612d991fd4ed1153c6216bced46970428b89caf00a44c3e8", size = 950296, upload-time = "2026-11-26T06:22:38.355Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/06/35/28fb45cd3f023835416145ae6158e71d47b74ede2e40b236b14796f0fec4/airportsdata-20261126-py3-none-any.whl", hash = "sha256:e2ff963f4612a1bd56eb4dc059da35f2e9cfd6678a0812e4e611c12b8226abe0", size = 937930, upload-time = "2026-11-26T06:22:36.602Z" },
 ]
 
 [[package]]
@@ -636,6 +645,7 @@ name = "nomad-mcp"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "airportsdata" },
     { name = "cryptography" },
     { name = "google-genai" },
     { name = "httpx" },
@@ -654,6 +664,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "airportsdata" },
     { name = "cryptography" },
     { name = "google-genai" },
     { name = "httpx" },

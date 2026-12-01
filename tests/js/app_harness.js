@@ -147,6 +147,33 @@ const optionValues = () => (elements["voice-mode"].children || []).map((option) 
     console.log(JSON.stringify(results));
     process.exit(0);
   }
+  if (scenario === "player_thinking_taps") {
+    const sources = [];
+    global.AudioContext = class {
+      constructor() { this.state = "running"; this.destination = {}; }
+      createBuffer(_channels, length) {
+        const samples = new Float32Array(length);
+        return { getChannelData: () => samples };
+      }
+      createBufferSource() {
+        const source = { connect() {}, start() { sources.push(this); }, stop() { this.stopped = true; } };
+        return source;
+      }
+    };
+    realPlayer.startThinking();
+    realPlayer.stopThinking();
+    await sleep(22);
+    const early = sources.length;
+    realPlayer.startThinking();
+    await sleep(25);
+    realPlayer.flush();
+    const stoppedAt = sources.length;
+    const last = sources.at(-1);
+    const peak = Math.max(...last.buffer.getChannelData(0).map(Math.abs));
+    await sleep(20);
+    console.log(JSON.stringify({ early, peak, stopped: last.stopped, stoppedAt, final: sources.length }));
+    process.exit(0);
+  }
   if (scenario === "player_live_room_tone") {
     const sources = [];
     const audio = { currentTime: 1, destination: {} };

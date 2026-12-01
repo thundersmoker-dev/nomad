@@ -298,9 +298,15 @@ class _Conversation:
     async def _handle_content(self, gemini: Any, content: Any) -> None:
         if getattr(content, "interrupted", False):
             await self._on_interrupted()
-        heard = getattr(getattr(content, "input_transcription", None), "text", None)
+        input_transcription = getattr(content, "input_transcription", None)
+        heard = getattr(input_transcription, "text", None)
         if heard:
             await self._on_heard(heard)
+        if (
+            getattr(input_transcription, "finished", False) and self._interrupted_turn is None
+            and self._turn.heard and not self._turn.heard_final and not self._turn.is_filler()
+        ):
+            await send_json(self._browser, {KEY_TYPE: "thinking"})
         said = getattr(getattr(content, "output_transcription", None), "text", None)
         if self._interrupted_turn is not None:
             # Gemini still completes the cut-off turn. Its final transcript belongs to the

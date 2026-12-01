@@ -12,6 +12,7 @@ dependencies = [
     "cryptography",
     "google-genai",
     "python-dotenv",
+    "airportsdata",
 ]
 
 [dependency-groups]
