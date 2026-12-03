@@ -88,4 +88,5 @@
     }
     requestAnimationFrame(wipe);
   }, {once:true});
+  if (new URLSearchParams(location.search).get("demo") === "1") button.click();
 })();
