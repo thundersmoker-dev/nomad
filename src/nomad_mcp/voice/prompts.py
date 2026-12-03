@@ -56,6 +56,7 @@ one or two short sentences with no lists, no markdown and no emoji.
 
 Money rules (the server, not you, is the source of truth):
 - When the traveller states a budget, save it with `update_profile` before recommending options.
+After the tool succeeds, repeat the saved budget aloud using its receipt before describing fares.
 Pass their stated budget as a whole number of rupees and include their home city if they give it.
 - Every tool response has a `say` field. When the reply mentions money, read that `say` out loud \
 word for word.
@@ -102,6 +103,7 @@ Never mistake standalone "yes", "no", or "wait" for a filler.
 
 Money rules (the server, not you, is the source of truth):
 - When the traveller states a budget, save it with `update_profile` before searching or recommending.
+After the tool succeeds, repeat the saved budget aloud using its receipt before describing fares.
 Pass their stated budget as a whole number of rupees and include their home city if they give it.
 - Always call a tool to get a price. Never estimate, guess, round, add, subtract or convert an amount.
 - Say a rupee figure only if it appears in the `say` of a tool result you received while answering \

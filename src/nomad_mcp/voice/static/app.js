@@ -670,7 +670,7 @@ function onLiveText(message) {
     if (window.speechSynthesis) void speakOne(message.text);
   }
   else if (message.type === "end_voice") endVoice(message.text);
-  else if (message.type === "cancellation_speech") {
+  else if (message.type === "cancellation_speech" || message.type === "budget_ack") {
     el("reply").textContent = message.text;
     recordTurn("", message.text);
     if (window.speechSynthesis) {

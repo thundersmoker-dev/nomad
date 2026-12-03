@@ -110,6 +110,7 @@ class _Turn:
     heard_arrived: asyncio.Event = field(default_factory=asyncio.Event)
     heard_changed: asyncio.Event = field(default_factory=asyncio.Event)
     since: str | None = None  # when the traveller's words were recorded; receipts must be newer
+    budget_ack: str = ""
     cancellations: list[tuple[str, str]] = field(default_factory=list)
 
     def heard_text(self) -> str:
@@ -419,6 +420,8 @@ class _Conversation:
             logger.exception("tool %s failed for session %s", call.name, self._session.session_id)
             return _function_response(call, {"error": TOOL_FAILED_ERROR})
         payload = _gemini_response_payload(outcome)
+        if call.name == "update_profile" and payload.get("ok") and "Your budget is now" in payload.get("say", ""):
+            turn.budget_ack = payload["say"].split(". ")[0].rstrip(".") + "."
         if call.name == "apply_change" and payload.get("ok") and payload.get("action") in (Action.CANCEL, Action.CANCEL_NIGHTS):
             say, display = payload.get("say"), payload.get("display")
             if isinstance(say, str) and say and isinstance(display, str):
@@ -464,6 +467,8 @@ class _Conversation:
             if wants_to_end_voice(turn.heard_text()):
                 await send_json(self._browser, {KEY_TYPE: "end_voice", KEY_TEXT: VOICE_ENDED_SAY})
                 return
+            if turn.budget_ack and "budget" not in said.lower():
+                await send_json(self._browser, {KEY_TYPE: "budget_ack", KEY_TEXT: turn.budget_ack})
             if turn.cancellations and (len(turn.cancellations) > 1 or not re.search(r"\bcancell?ed\b", said, re.IGNORECASE)):
                 await send_json(self._browser, {KEY_TYPE: "cancellation_speech", KEY_TEXT: " ".join(say for say, _ in turn.cancellations)})
             delivery = await self._bridge.shell.delivery_reply(self._session.session_id, turn.heard_text())

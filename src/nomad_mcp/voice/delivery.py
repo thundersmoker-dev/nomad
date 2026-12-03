@@ -233,13 +233,21 @@ class ItineraryDelivery:
     sender: ItinerarySender | None
     approved: list[dict[str, Any]] | None = None
     sent: list[dict[str, Any]] | None = None
+    requested: list[dict[str, Any]] | None = None
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     async def respond(self, transcript: str, snapshot: Callable[[], list[dict[str, Any]]]) -> str | None:
         phrase = normalise(transcript)
-        if phrase not in APPROVAL_PHRASES and phrase not in SEND_PHRASES:
-            return None
+        request = phrase in SEND_PHRASES or bool(re.search(
+            r"(?:^| )(?:can you |please )?(?:send (?:me |my |the )?(?:this |the |my )?(?:mail|email|itinerary)|email (?:me|my itinerary))(?: on email| by email| please)?$", phrase
+        ))
+        if re.search(r"\b(?:dont|not|never|later|yet)\b", phrase):
+            request = False
         async with self.lock:
+            pending, self.requested = self.requested, None
+            affirmative = pending is not None and phrase in {"yes", "yes yes", "yes please", "yes send it", "haan"}
+            if not (request or affirmative or phrase in APPROVAL_PHRASES):
+                return None
             itinerary = snapshot()
             if not itinerary:
                 return "There are no confirmed bookings to email yet."
@@ -250,9 +258,12 @@ class ItineraryDelivery:
             if phrase in APPROVAL_PHRASES:
                 self.approved = itinerary
                 return PROMPT
+            if affirmative and pending == itinerary:
+                self.approved = itinerary
             if self.approved != itinerary:
                 self.approved = None
-                return "Please review the current itinerary first. Say ‘the itinerary looks good’ when you're happy with it."
+                self.requested = itinerary
+                return "Please review the current itinerary. Does it look good, and should I email it now? Say yes to send it."
             self.approved = None
             try:
                 await asyncio.to_thread(self.sender.send, self.recipient, itinerary)
