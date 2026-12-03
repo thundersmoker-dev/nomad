@@ -38,6 +38,7 @@ function element() {
 }
 
 const elements = {};
+const tabStorage = new Map();
 for (const id of ["status", "listening-label", "start", "transcript", "reply", "sum", "voice-mode"]) elements[id] = element();
 const log = { sessions: 0, turns: [], states: 0, recognitionStarts: 0, spoken: [], speech: [] };
 const sockets = [];
@@ -70,6 +71,10 @@ global.document = {
   createTextNode: (text) => text,
 };
 global.window = {
+  sessionStorage: {
+    getItem: (key) => tabStorage.get(key),
+    setItem: (key, value) => tabStorage.set(key, value),
+  },
   location: { search: setup.search, protocol: "http:", host: "localhost:8000" },
   WebSocket: FakeWebSocket,
   SpeechRecognition: function () {
@@ -124,7 +129,7 @@ fakeMic.start = async (onFrame) => { fakeMic.starts += 1; fakeMic.onFrame = onFr
 global.window.NomadMic = fakeMic;
 global.window.NomadPlayer = fakePlayer;
 
-eval(source.replace(/^"use strict";/, "") + ";globalThis.__state = state; globalThis.__submit = submitText; globalThis.__start = start;");
+eval(source.replace(/^"use strict";/, "") + ";globalThis.__state = state; globalThis.__submit = submitText; globalThis.__start = start; globalThis.__liveText = onLiveText;");
 
 const final = (text) => ({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal: true })] });
 
@@ -133,6 +138,21 @@ const describeSent = (socket) => socket.sent.map((item) => (typeof item === "str
 const optionValues = () => (elements["voice-mode"].children || []).map((option) => option.value);
 
 (async () => {
+  if (scenario === "conversation_history") {
+    __liveText({
+      type: "turn", heard: "Show flights", display: "**Here are the fares.**", budget: 100000,
+      balances: { available: 100000 }, quotes: [{ options: [{ title: "IndiGo 6E 687", price_paise: 125050 }] }],
+    });
+    const [turn] = JSON.parse(tabStorage.get("nomad.conversation.v1"));
+    const article = elements["chat-history"].children.at(-1);
+    const [, , group] = article.children;
+    const [, list] = group.children;
+    const [row] = list.children;
+    const [, price] = row.children;
+    elements["clear-history"].handlers.click();
+    console.log(JSON.stringify({ turn, price: price.children.map((child) => child.textContent), cleared: tabStorage.get("nomad.conversation.v1") }));
+    return;
+  }
   if (scenario === "downsample") {
     const results = {};
     for (const rate of [48000, 44100, 16000]) {

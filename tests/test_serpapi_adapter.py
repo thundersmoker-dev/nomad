@@ -112,6 +112,9 @@ def test_real_indian_flights_become_options_in_local_time_and_paise():
 
     options = search(supplier)
     ix = next(option for option in options if option.id == IX_1386)
+    assert ix.attrs[Attr.AIRLINE_LOGO] == "https://www.gstatic.com/flights/airline_logos/70px/IX.png"
+    assert ix.attrs[Attr.AIRCRAFT] == "Boeing 737MAX 8 Passenger"
+    assert ix.attrs[Attr.TRAVEL_CLASS] == "Economy"
 
     assert ix.price_paise == rupees(5454)
     assert ix.start.isoformat() == "2026-12-04T17:45:00+05:30" and ix.start.tzinfo == ZoneInfo("Asia/Kolkata")

@@ -62,6 +62,8 @@ class Settings:
     gemini_tts_voice: str = DEFAULT_GEMINI_TTS_VOICE
     gmail_user: str | None = field(default=None, repr=False)
     gmail_app_password: str | None = field(default=None, repr=False)
+    brevo_api_key: str | None = field(default=None, repr=False)
+    brevo_sender_email: str | None = field(default=None, repr=False)
 
 
 def load_settings(env: Mapping[str, str] | None = None) -> Settings:
@@ -99,6 +101,8 @@ def load_settings(env: Mapping[str, str] | None = None) -> Settings:
         gemini_tts_voice=_text(env, "GEMINI_TTS_VOICE") or DEFAULT_GEMINI_TTS_VOICE,
         gmail_user=_text(env, "GMAIL_USER"),
         gmail_app_password=_text(env, "GMAIL_APP_PASSWORD"),
+        brevo_api_key=_text(env, "BREVO_API_KEY"),
+        brevo_sender_email=_text(env, "BREVO_SENDER_EMAIL"),
     )
     _require_consistent(settings)
     return settings

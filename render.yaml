@@ -7,6 +7,10 @@ services:
     envVars:
       - key: GEMINI_API_KEY
         sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
       # Empty lets the app pick: gemini if GEMINI_API_KEY is set, else the keyless rules agent.

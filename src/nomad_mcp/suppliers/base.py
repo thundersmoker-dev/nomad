@@ -34,6 +34,9 @@ class Attr:
 
     # flights
     AIRLINE = "airline"
+    AIRLINE_LOGO = "airline_logo"
+    AIRCRAFT = "aircraft"
+    TRAVEL_CLASS = "travel_class"
     FLIGHT_NO = "flight_no"
     ORIGIN = "origin"  # IATA code
     DESTINATION = "destination"  # IATA code

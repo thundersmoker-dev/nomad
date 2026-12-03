@@ -15,6 +15,41 @@ button, input, select { font: inherit; }
 button { cursor: pointer; font-weight: 700; }
 button:disabled { opacity: .55; cursor: wait; }
 :focus-visible { outline: 3px solid #855cf5; outline-offset: 3px; }
+.history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.history-heading h2, .annexure h2 { margin: 0; font-size: 1.1rem; }
+.history-heading button { font-size: .78rem; }
+.chat-history { max-height: 365px; min-height: 76px; overflow: auto; overscroll-behavior: contain; margin: 10px 0 16px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: #faf9fd; overflow-anchor: none; }
+.history-empty { margin: 10px; color: #625b71; font-size: .9rem; }
+.chat-turn + .chat-turn { margin-top: 15px; }
+.chat-bubble { width: fit-content; max-width: 92%; overflow-wrap: anywhere; border-radius: 13px; padding: 9px 12px; margin: 0 0 7px; }
+.chat-you { margin-left: auto; background: #eee7ff; }
+.chat-priya { background: #fff; border: 1px solid var(--line); }
+.chat-text { margin: 4px 0 0; line-height: 1.52; }
+.quote-group { margin: 8px 0 12px; padding: 10px 12px; border: 1px solid #e1d8f7; border-radius: 13px; background: #fff; }
+.quote-group h3 { margin: 0 0 4px; font-size: .88rem; }
+.quote-options { list-style: none; padding: 0; margin: 0; }
+.quote-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 0; font-size: .86rem; }
+.quote-option + .quote-option { border-top: 1px solid var(--line); }
+.quote-price { text-align: right; flex: 0 0 auto; color: #4e3395; }
+.quote-warning { display: block; color: #8a431e; font-size: .7rem; }
+.trip-item.flight-ticket { display: grid; gap: 9px; padding: 13px; border: 1px solid #ddd2f5; border-radius: 13px; background: linear-gradient(150deg, #f8f5ff, #fff 55%); }
+.ticket-header, .ticket-route { display: flex; align-items: center; gap: 9px; }
+.ticket-airline { min-width: 0; flex: 1; }
+.ticket-price { color: #4e3395; white-space: nowrap; }
+.airline-mark { display: grid; place-items: center; inline-size: 36px; block-size: 36px; flex: 0 0 36px; border-radius: 9px; background: #ece6fb; font-size: .7rem; font-weight: 800; }
+.airline-logo { width: 30px; height: 30px; object-fit: contain; }
+.ticket-route { display: grid; grid-template-columns: 1fr 1fr; align-items: start; border-block: 1px dashed #d8c9ec; padding: 8px 0; }
+.ticket-airport { display: grid; gap: 3px; }
+.ticket-airport:last-child { text-align: right; }
+.trip-item .ticket-airport strong { font-size: 1.28rem; }
+.ticket-reference, .ticket-notice { display: block; font-size: .73rem; color: #605577; }
+.ticket-notice { color: #8a431e; }
+.annexure { max-width: 1330px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 32px) 40px; }
+.annexure-panel { padding: 20px 24px; }
+.annexure details { border-bottom: 1px solid var(--line); padding: 11px 0; }
+.annexure details:last-child { border-bottom: 0; }
+.annexure summary { cursor: pointer; font-weight: 650; }
+.annexure p { margin: 8px 0 3px; max-width: 78ch; line-height: 1.55; color: #625b71; }
 h1, h2, p { margin: 0; }
 .topbar { display: flex; align-items: center; justify-content: space-between; max-width: 1330px; margin: auto; padding: 26px 32px; }
 .brand { display: flex; align-items: center; gap: 10px; font: 800 29px/1 "Manrope", system-ui, sans-serif; letter-spacing: -.08em; }

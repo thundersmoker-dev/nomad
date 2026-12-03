@@ -7,6 +7,7 @@ import logging
 import re
 import smtplib
 import ssl
+from base64 import b64encode
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
@@ -15,7 +16,9 @@ from email.utils import make_msgid
 from html import escape
 from itertools import groupby
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
+
+import httpx
 
 from nomad_mcp.money import fmt_inr
 from nomad_mcp.sessions import normalise
@@ -141,6 +144,57 @@ def _itinerary_html(
 </body></html>"""
 
 
+EMAIL_SUBJECT = "Your Nomad itinerary and booking confirmations"
+EMAIL_HEADING = "Your Nomad itinerary"
+
+
+def _plain_itinerary(itinerary: list[dict[str, Any]]) -> str:
+    rows = [
+        f"{item['title']} · {item['when']} · Reference {item['reference']} · {item['notice']}"
+        for item in itinerary
+    ]
+    return EMAIL_HEADING + "\n\n" + "\n".join(rows)
+
+
+def _confirmation(booking: dict[str, Any]) -> str:
+    return _itinerary_html("Booking confirmation", "Keep this copy with your trip details.", [booking], show_schedule=False)
+
+
+class ItinerarySender(Protocol):
+    def send(self, recipient: str, itinerary: list[dict[str, Any]]) -> None: ...
+
+
+@dataclass(frozen=True)
+class BrevoSender:
+    api_key: str = field(repr=False)
+    sender_email: str = field(repr=False)
+
+    def send(self, recipient: str, itinerary: list[dict[str, Any]]) -> None:
+        itinerary = sorted(itinerary, key=lambda item: item.get("start") or "")
+        response = httpx.post(
+            "https://api.brevo.com/v3/smtp/email",
+            headers={"api-key": self.api_key},
+            json={
+                "sender": {"name": "Nomad", "email": self.sender_email},
+                "to": [{"email": recipient}],
+                "subject": EMAIL_SUBJECT,
+                "textContent": _plain_itinerary(itinerary),
+                "htmlContent": _itinerary_html(EMAIL_HEADING, "Your bookings, in trip order.", itinerary),
+                "attachment": [
+                    {
+                        "name": f"nomad-confirmation-{index}.html",
+                        "content": b64encode(_confirmation(booking).encode()).decode("ascii"),
+                    }
+                    for index, booking in enumerate(itinerary, 1)
+                ],
+            },
+            timeout=15,
+        )
+        response.raise_for_status()
+        if not response.json().get("messageId"):
+            raise ValueError("Brevo did not return a message ID")
+
+
 @dataclass(frozen=True)
 class GmailSender:
     user: str = field(repr=False)
@@ -151,24 +205,19 @@ class GmailSender:
         message = EmailMessage()
         message["From"] = self.user
         message["To"] = recipient
-        message["Subject"] = "Your Nomad itinerary and booking confirmations"
-        heading = "Your Nomad itinerary"
-        rows = [
-            f"{item['title']} · {item['when']} · Reference {item['reference']} · {item['notice']}"
-            for item in itinerary
-        ]
-        message.set_content(heading + "\n\n" + "\n".join(rows))
+        message["Subject"] = EMAIL_SUBJECT
+        message.set_content(_plain_itinerary(itinerary))
         image_id = make_msgid(domain="nomad.local") if FLIGHT_ART.is_file() and any(
             item.get("kind") == "flight" for item in itinerary
         ) else None
         message.add_alternative(_itinerary_html(
-            heading, "Your bookings, in trip order.", itinerary, artwork=f"cid:{image_id[1:-1]}" if image_id else "",
+            EMAIL_HEADING, "Your bookings, in trip order.", itinerary, artwork=f"cid:{image_id[1:-1]}" if image_id else "",
         ), subtype="html")
         if image_id:
             html_part = message.get_body(("html",))
             html_part.add_related(FLIGHT_ART.read_bytes(), maintype="image", subtype="png", cid=image_id)
         for index, booking in enumerate(itinerary, 1):
-            ticket = _itinerary_html("Booking confirmation", "Keep this copy with your trip details.", [booking], show_schedule=False)
+            ticket = _confirmation(booking)
             message.add_attachment(ticket, subtype="html", filename=f"nomad-confirmation-{index}.html")
         smtp = smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15, context=ssl.create_default_context())
         try:
@@ -181,7 +230,7 @@ class GmailSender:
 @dataclass
 class ItineraryDelivery:
     recipient: str
-    sender: GmailSender | None
+    sender: ItinerarySender | None
     approved: list[dict[str, Any]] | None = None
     sent: list[dict[str, Any]] | None = None
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
@@ -207,7 +256,7 @@ class ItineraryDelivery:
             self.approved = None
             try:
                 await asyncio.to_thread(self.sender.send, self.recipient, itinerary)
-            except (OSError, smtplib.SMTPException, ValueError) as error:
+            except (OSError, smtplib.SMTPException, httpx.HTTPError, ValueError) as error:
                 logger.warning("Itinerary delivery failed (%s)", type(error).__name__)
                 return "I couldn't confirm email delivery. Your bookings are still here in your itinerary."
             self.sent = itinerary

@@ -56,7 +56,8 @@ const state = {
 };
 
 function inr(paise) {
-  return "₹" + Math.round(paise / 100).toLocaleString("en-IN");
+  const minimumFractionDigits = paise % 100 ? 2 : 0;
+  return "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits, maximumFractionDigits: 2 });
 }
 
 function setStatus(text) { el("status").textContent = text; }
@@ -236,11 +237,59 @@ function textLine(text) {
   return li;
 }
 
-// The itinerary shape is loose on purpose: show whatever bookings the server sends.
+function node(tag, className, text = "") {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+function flightLogo(booking) {
+  const badge = node("span", "airline-mark", booking.origin || "✈");
+  try {
+    const url = new URL(booking.airline_logo);
+    if (url.protocol !== "https:" || !["www.gstatic.com", "ssl.gstatic.com", "serpapi.com"].includes(url.hostname)) return badge;
+    const logo = node("img", "airline-logo");
+    logo.alt = "";
+    logo.referrerPolicy = "no-referrer";
+    logo.addEventListener("load", () => { badge.textContent = ""; badge.appendChild(logo); });
+    logo.src = url.href;
+  } catch (_) {
+    // Recorded bookings and older sessions can have no artwork.
+  }
+  return badge;
+}
+
+function itineraryFlight(booking) {
+  const card = node("li", "trip-item flight-ticket");
+  const header = node("div", "ticket-header");
+  header.appendChild(flightLogo(booking));
+  header.appendChild(node("strong", "ticket-airline", [booking.airline, booking.flight_no].filter(Boolean).join(" · ") || booking.title));
+  if (Number.isFinite(booking.price_paise)) header.appendChild(node("strong", "ticket-price", inr(booking.price_paise)));
+  card.appendChild(header);
+  const route = node("div", "ticket-route");
+  for (const [code, city, time] of [[booking.origin, booking.origin_city, booking.when], [booking.destination, booking.destination_city, booking.arrives]]) {
+    const airport = node("div", "ticket-airport");
+    airport.appendChild(node("strong", "", code || "—"));
+    airport.appendChild(node("span", "meta", city || ""));
+    airport.appendChild(node("span", "meta", time || ""));
+    route.appendChild(airport);
+  }
+  card.appendChild(route);
+  const duration = Number.isFinite(booking.duration_min)
+    ? [Math.floor(booking.duration_min / 60) + "h", booking.duration_min % 60 + "m"].join(" ") : "";
+  const details = [duration, booking.travel_class, booking.aircraft].filter(Boolean).join(" · ");
+  if (details) card.appendChild(node("span", "meta", details));
+  if (booking.reference) card.appendChild(node("span", "ticket-reference", booking.reference_label + " · " + booking.reference));
+  card.appendChild(node("span", "ticket-notice", "Test booking"));
+  return card;
+}
+
 function itineraryLines(itinerary) {
   const bookings = Array.isArray(itinerary) ? itinerary : (itinerary && itinerary.bookings) || [];
-  return bookings.map((b) => {
+  return [...bookings].sort((a, b) => (a.start || "").localeCompare(b.start || "")).map((b) => {
     if (typeof b === "string") return textLine(b);
+    if (b.kind === "flight" && b.origin && b.destination) return itineraryFlight(b);
     const item = document.createElement("li");
     item.className = "trip-item";
     const title = document.createElement("strong");
@@ -251,8 +300,94 @@ function itineraryLines(itinerary) {
     detail.textContent = [kind, b.when, b.price_paise !== undefined ? inr(b.price_paise) : ""].filter(Boolean).join(" · ");
     item.appendChild(title);
     item.appendChild(detail);
+    if (b.reference) item.appendChild(node("span", "ticket-reference", b.reference_label + " · " + b.reference));
     return item;
   });
+}
+
+const HISTORY_KEY = "nomad.conversation.v1";
+const HISTORY_LIMIT = 60;
+let historyTurns = [];
+try {
+  const stored = JSON.parse(window.sessionStorage?.getItem(HISTORY_KEY) || "[]");
+  if (Array.isArray(stored)) historyTurns = stored.slice(-HISTORY_LIMIT);
+} catch (_) {}
+
+function appendReplyText(container, text) {
+  for (const line of text.trim().split(/\n+/).filter(Boolean)) {
+    const paragraph = node("p", "chat-text");
+    for (const [index, part] of line.replace(/^#{1,6}\s+/, "").split(/\*\*([^*]+)\*\*/g).entries()) {
+      paragraph.appendChild(index % 2 ? node("strong", "", part) : document.createTextNode(part));
+    }
+    container.appendChild(paragraph);
+  }
+}
+
+function appendChatTurn(turn) {
+  const article = node("article", "chat-turn");
+  for (const [label, text] of [["You", turn.heard], ["Priya", turn.reply]]) {
+    if (!text) continue;
+    const bubble = node("div", label === "You" ? "chat-bubble chat-you" : "chat-bubble chat-priya");
+    bubble.appendChild(node("span", "caption-label", label));
+    if (label === "You") bubble.appendChild(node("p", "chat-text", text));
+    else appendReplyText(bubble, text);
+    article.appendChild(bubble);
+  }
+  for (const quote of turn.quotes) {
+    const group = node("div", "quote-group");
+    group.appendChild(node("h3", "", "Search results"));
+    const options = node("ul", "quote-options");
+    for (const option of quote.options) {
+      const row = node("li", "quote-option");
+      row.appendChild(node("span", "", option.title));
+      const price = node("div", "quote-price");
+      price.appendChild(node("strong", "", inr(option.price_paise)));
+      if (turn.spendable !== null && option.price_paise > turn.spendable) {
+        price.appendChild(node("span", "quote-warning", "Above available budget"));
+      }
+      row.appendChild(price);
+      options.appendChild(row);
+    }
+    group.appendChild(options);
+    article.appendChild(group);
+  }
+  el("chat-history").appendChild(article);
+}
+
+function saveHistory() {
+  try { window.sessionStorage?.setItem(HISTORY_KEY, JSON.stringify(historyTurns)); } catch (_) {}
+}
+
+function renderHistory() {
+  const region = el("chat-history");
+  region.innerHTML = "";
+  if (!historyTurns.length) region.appendChild(node("p", "history-empty", "Completed turns appear here as you talk or type."));
+  for (const turn of historyTurns) appendChatTurn(turn);
+  region.scrollTop = region.scrollHeight;
+  el("clear-history").disabled = !historyTurns.length;
+}
+
+function recordTurn(heard, reply, data = {}) {
+  const quotes = (data.quotes || []).map((quote) => ({ options: quote.options.slice(0, 30) }));
+  if (!heard && !reply && !quotes.length) return;
+  const region = el("chat-history");
+  const follow = !historyTurns.length || region.scrollHeight - region.scrollTop - region.clientHeight < 48;
+  const turn = {
+    heard,
+    reply,
+    quotes,
+    spendable: data.budget > 0 && data.balances ? (data.balances.available || 0) + (data.balances.refunded || 0) : null,
+  };
+  historyTurns.push(turn);
+  if (historyTurns.length > HISTORY_LIMIT) {
+    historyTurns.shift();
+    region.firstElementChild?.remove();
+  }
+  if (historyTurns.length === 1) region.innerHTML = "";
+  appendChatTurn(turn);
+  if (follow) region.scrollTop = region.scrollHeight;
+  el("clear-history").disabled = false;
+  saveHistory();
 }
 
 function checkerLine(event) {
@@ -399,6 +534,7 @@ async function handleTranscript(text) {
     reply = data.say;
     approved = true;
     el("reply").textContent = data.display || data.say || "";
+    recordTurn(text, data.display || data.say || "", data);
     render(data);
     if (data.end_voice) {
       endVoice(data.say);
@@ -408,6 +544,7 @@ async function handleTranscript(text) {
   } catch (err) {
     setStatus("Error: " + err.message);
     el("reply").textContent = ERROR_SAY;
+    recordTurn(text, ERROR_SAY);
   } finally {
     window.NomadPlayer?.stopThinking?.();
   }
@@ -529,11 +666,13 @@ function onLiveText(message) {
     window.NomadPlayer.flush();
     el("reply").textContent = message.text;
     setStatus(message.text);
+    recordTurn("", message.text);
     if (window.speechSynthesis) void speakOne(message.text);
   }
   else if (message.type === "end_voice") endVoice(message.text);
   else if (message.type === "cancellation_speech") {
     el("reply").textContent = message.text;
+    recordTurn("", message.text);
     if (window.speechSynthesis) {
       window.NomadPlayer.flush();
       void speakOne(message.text);
@@ -541,7 +680,9 @@ function onLiveText(message) {
   }
   else if (message.type === "turn") {
     window.NomadPlayer?.stopThinking?.();
-    el("reply").textContent = message.display || "";
+    const display = message.checked_display ?? message.display ?? "";
+    el("reply").textContent = display;
+    recordTurn(message.heard || "", display, message);
     render(message);
     setStatus("");
     refreshIndicator();
@@ -709,6 +850,12 @@ el("flight-source").addEventListener("change", showFlightSource);
 void loadFlightSources();
 el("browser-fallback").addEventListener("click", resumeBrowserVoice);
 el("text-form").addEventListener("submit", submitText);
+el("clear-history").addEventListener("click", () => {
+  historyTurns = [];
+  saveHistory();
+  renderHistory();
+});
+renderHistory();
 renderBalances({}, 0);
 fillList("itinerary", [], "nothing booked yet");
 fillList("checker", [], "no amounts spoken yet");

@@ -280,6 +280,9 @@ class SerpApiSupplier:
             price_paise=price,
             attrs={
                 Attr.AIRLINE: leg["airline"],
+                Attr.AIRLINE_LOGO: leg.get("airline_logo") or offer.get("airline_logo"),
+                Attr.AIRCRAFT: leg.get("airplane"),
+                Attr.TRAVEL_CLASS: leg.get("travel_class"),
                 Attr.FLIGHT_NO: flight_no,
                 Attr.ORIGIN: origin.code,
                 Attr.DESTINATION: destination.code,

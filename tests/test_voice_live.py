@@ -304,7 +304,10 @@ def test_the_browser_gets_heard_said_audio_and_the_turn_snapshot(make_live):
     assert {"type": "said", "text": "The flight is ₹6,200."} in frames
     assert MODEL_PCM in frames
     turn = frames[-1]
-    assert set(turn) == {"type", "display", "checker_events", "balances", "budget", "itinerary", "receipts"}
+    assert set(turn) == {
+        "type", "display", "checked_display", "heard", "quotes", "checker_events",
+        "balances", "budget", "itinerary", "receipts",
+    }
     assert turn["display"] == "The flight is ₹6,200."
     assert [(e["blocked"], e["paise"]) for e in turn["checker_events"]] == [(False, FLIGHT_PAISE)]
     assert len(turn["receipts"]) == 1
@@ -395,6 +398,7 @@ def test_a_blocked_figure_is_flagged_corrected_aloud_and_the_model_is_told(make_
 
     turn = next(f for f in frames if is_type("turn")(f))
     assert turn["display"] == "The flight is ₹7,200."
+    assert turn["checked_display"] == CHECK_PREFIX + RECEIPT_DISPLAY
     assert [e["blocked"] for e in turn["checker_events"]] == [True]
     correction = next(f for f in frames if is_type("correction")(f))
     assert correction["display"] == CHECK_PREFIX + RECEIPT_DISPLAY

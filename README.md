@@ -126,10 +126,20 @@ Copy `.env.example` to `.env` (the run script does it for you). All are optional
 | `PLANT_MISQUOTE_TURN` | demo fault: inflate the figure on the n-th amount-bearing reply |
 | `PORT` | listen port (default 8000); `run_local.sh` reads it from `.env`. The assistant reaches `/mcp` over loopback on the port actually served |
 | `PUBLIC_BASE_URL` | informational only; leave empty |
+| `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | HTTPS itinerary delivery via Brevo. Set both to prefer Brevo. Use a verified sender. |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Gmail SMTP for local or SMTP-enabled deployments. |
 
 SerpApi searches accept airport codes and look up unfamiliar city names through Google Flights
 autocomplete. If several airports match, choose an airport code before retrying. Airport time zones
 for routes outside the demo catalogue come from [airportsdata](https://github.com/mborsetti/airportsdata).
+
+### Email on Render Free
+
+1. In Brevo, open **Settings → Senders, Domains, IPs → Senders**. Add and verify a sender named Nomad.
+2. Open **Settings → SMTP & API → API Keys & MCP** and generate a standard API key with transactional email send access.
+3. In Render, open the Nomad service’s **Environment**, set `BREVO_API_KEY` and `BREVO_SENDER_EMAIL`, then deploy.
+4. Start a session with your test recipient address and make a simulated booking. Say “The itinerary looks good,”
+   then “Send my itinerary.” Check that the message and confirmation attachments arrived.
 
 ## Tests and the fault report
 

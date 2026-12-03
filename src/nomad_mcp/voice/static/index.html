@@ -25,6 +25,10 @@
         <div><p class="eyebrow">AI travel concierge</p><h1 id="priya-title">Meet Priya.</h1></div>
         <div id="listening" class="indicator off" role="status"><span class="orb" aria-hidden="true"></span><span id="listening-label" class="sr-only">idle</span></div>
       </div>
+      <div class="history-heading"><h2>Conversation</h2><button class="secondary" id="clear-history" type="button">Clear history</button></div>
+      <div id="chat-history" class="chat-history" role="region" aria-label="Conversation history" tabindex="0">
+        <p id="history-empty" class="history-empty">Completed turns appear here as you talk or type.</p>
+      </div>
       <div class="captions" aria-live="polite">
         <div class="caption"><span class="caption-label">You</span><p id="transcript" class="transcript">Your words will appear here.</p></div>
         <div class="caption priya-caption"><span class="caption-label">Priya</span><p id="reply" class="reply">Where would you like to go?</p></div>
@@ -77,6 +81,17 @@
       </section>
     </aside>
   </main>
+  <footer class="annexure" aria-labelledby="annexure-title">
+    <div class="panel annexure-panel">
+      <h2 id="annexure-title">Annexure · How Nomad works</h2>
+      <details><summary>Priya and voice modes</summary><p>Priya interprets what you say and calls Nomad’s tools. Gemini Live streams audio directly and supports interruptions. Browser and Cascade modes check the completed response before speaking. The chat history stays in this browser tab, including after a refresh.</p></details>
+      <details><summary>MCP and booking confirmations</summary><p>External AI clients can connect to <a href="/mcp">Nomad’s MCP endpoint</a> to search, compare, book, change and cancel. Nomad requires a verified confirmation for booking actions. Its own voice app captures your reply, and compatible MCP clients can ask on Nomad’s behalf through elicitation.</p></details>
+      <details><summary>Signed receipts and the checker</summary><p>Nomad signs receipts for quotes and booking actions. The checker compares rupee amounts in the reply with server receipts. Gemini Live can speak before the check completes, so Nomad flags mismatches and gives a correction after the turn. The checker panel shows what matched or needed correction.</p></details>
+      <details><summary>Budget, fees and refunds</summary><p>The ledger tracks available, held, committed, fees, refund pending and refunded amounts. Together they reconcile to your budget. Spendable funds are available funds plus confirmed refunds. Pending refunds stay separate.</p></details>
+      <details><summary>Flight sources and itinerary</summary><p>SerpApi searches live Google Flights fares, then Nomad simulates checkout. Recorded fares and Duffel test mode may also be available. The itinerary shows current bookings, local flight times and test references. Hotel and activity options use demo data.</p></details>
+      <details><summary>Confirmations by email</summary><p>When email is configured, say “The itinerary looks good,” then “Send my itinerary.” Nomad sends the approved itinerary and its booking confirmations to the address entered for the session. The confirmations are for the demo.</p></details>
+    </div>
+  </footer>
   <script src="mic.js"></script>
   <script src="player.js"></script>
   <script src="app.js"></script>

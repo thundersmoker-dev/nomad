@@ -20,7 +20,7 @@ from nomad_mcp.receipts import Receipt, ReceiptStore
 from nomad_mcp.sessions import NewSession, SessionStore
 from nomad_mcp.voice.agent import Agent, AgentSession
 from nomad_mcp.voice.checker import Amount, check, extract_amounts, plant_misquote
-from nomad_mcp.voice.delivery import EMAIL_PATTERN, GmailSender, ItineraryDelivery
+from nomad_mcp.voice.delivery import EMAIL_PATTERN, ItineraryDelivery, ItinerarySender
 from nomad_mcp.voice.prompts import AGENT_FAILURE_SAY, CHECK_PREFIX, NO_RECEIPT_SAY, VOICE_ENDED_SAY, wants_to_end_voice
 
 logger = logging.getLogger(__name__)
@@ -60,7 +60,7 @@ class VoiceShell:
         itinerary_view: Callable[[str], Any],
         agent: Agent,
         default_plant_turn: int | None = None,
-        email_sender: GmailSender | None = None,
+        email_sender: ItinerarySender | None = None,
     ) -> None:
         if None in (sessions, receipts, ledger, itinerary_view, agent):
             raise ValueError("sessions, receipts, ledger, itinerary_view and agent are required")
@@ -145,6 +145,7 @@ class VoiceShell:
                 say, display, events = self._guard(session_id, runtime, reply, since=heard.created_at)
             runtime.last_say = say
             snapshot = self._snapshot(session_id, say, display, events)
+            snapshot["quotes"] = self.turn_quotes(session_id, since=heard.created_at)
             if cancellations:
                 snapshot["cancellation_display"] = " ".join(receipt.display for receipt in cancellations)
             return snapshot
@@ -152,6 +153,17 @@ class VoiceShell:
     def state(self, session_id: str, voice_key: str) -> dict[str, Any]:
         self._authenticate(session_id, voice_key)
         return self._snapshot(session_id, "", "", [])
+
+    def turn_quotes(self, session_id: str, *, since: str) -> list[dict[str, Any]]:
+        """Use the signed search receipt as the source of displayed fares."""
+        return [
+            {"id": receipt.id, "options": [
+                {"title": line.label, "price_paise": line.amount_paise} for line in receipt.lines
+            ]}
+            for receipt in self._receipts.for_session(session_id)
+            if receipt.kind == ReceiptKind.QUOTE and receipt.created_at >= since
+            and receipt.display.startswith(("For ", "No ")) and self._receipts.verify(receipt)
+        ]
 
     # ---- internals ----
 

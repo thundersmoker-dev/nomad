@@ -444,7 +444,14 @@ class _Conversation:
         said = "".join(turn.said).strip()
         since = turn.since if turn.since is not None else NO_RECEIPTS_SINCE
         snapshot = self._bridge.shell.guard_spoken(self._session.session_id, said, since=since)
-        message = {KEY_TYPE: TYPE_TURN, "display": said, **{key: snapshot[key] for key in SNAPSHOT_KEYS}}
+        message = {
+            KEY_TYPE: TYPE_TURN,
+            "display": said,
+            "checked_display": snapshot["display"],
+            "heard": turn.heard_text(),
+            "quotes": self._bridge.shell.turn_quotes(self._session.session_id, since=since),
+            **{key: snapshot[key] for key in SNAPSHOT_KEYS},
+        }
         if turn.cancellations:
             message["cancellation_display"] = " ".join(display for _, display in turn.cancellations)
         await send_json(self._browser, message)

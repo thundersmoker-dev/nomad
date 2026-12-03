@@ -1,4 +1,31 @@
-from nomad_mcp.voice.delivery import GmailSender, ItineraryDelivery
+from base64 import b64decode
+
+import httpx
+
+from nomad_mcp.voice.delivery import BrevoSender, GmailSender, ItineraryDelivery
+
+
+def test_brevo_sends_html_and_confirmation_attachments(monkeypatch):
+    requests = []
+
+    def post(url, *, headers, json, timeout):
+        requests.append((url, headers, json))
+        return httpx.Response(201, json={"messageId": "queued"}, request=httpx.Request("POST", url))
+
+    monkeypatch.setattr("nomad_mcp.voice.delivery.httpx.post", post)
+    BrevoSender("example-key", "sender@example.com").send("traveller@example.com", [{
+        "title": "IndiGo", "when": "Saturday", "reference": "DEMO123", "notice": "Test booking only.",
+    }])
+
+    [(url, headers, payload)] = requests
+    assert url == "https://api.brevo.com/v3/smtp/email"
+    assert headers == {"api-key": "example-key"}
+    assert payload["sender"]["email"] == "sender@example.com"
+    assert payload["to"] == [{"email": "traveller@example.com"}]
+    assert "DEMO123" in payload["textContent"] and "DEMO123" in payload["htmlContent"]
+    [attachment] = payload["attachment"]
+    assert attachment["name"] == "nomad-confirmation-1.html"
+    assert b"Test booking only." in b64decode(attachment["content"])
 
 
 async def test_delivery_requires_approval_of_current_bookings_and_sends_confirmations(monkeypatch):

@@ -20,6 +20,14 @@ def run(scenario: str) -> dict:
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
+def test_history_keeps_live_turn_and_formats_receipt_fares():
+    result = run("conversation_history")
+    assert result["turn"]["heard"] == "Show flights"
+    assert result["turn"]["quotes"][0]["options"][0]["title"] == "IndiGo 6E 687"
+    assert result["price"] == ["₹1,250.50", "Above available budget"]
+    assert result["cleared"] == "[]"
+
+
 def test_fragments_spoken_with_pauses_are_sent_as_one_request():
     result = run("fragments_join")
 
