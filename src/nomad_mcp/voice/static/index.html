@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;650;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body><div class="matrix-reveal" aria-hidden="true"></div>
   <header class="topbar">
     <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>nomad<span class="brand-period">.</span></span></div>
     <div class="top-controls">
@@ -22,30 +22,8 @@
   <main class="workspace">
     <section class="conversation panel" aria-labelledby="priya-title">
       <div class="conversation-top">
-        <div><p class="eyebrow">AI travel concierge</p><h1 id="priya-title">Meet Priya.</h1></div>
+        <div><p class="eyebrow">AI travel concierge</p><h1 id="priya-title">Travel with Priya.</h1></div>
         <div id="listening" class="indicator off" role="status"><span class="orb" aria-hidden="true"></span><span id="listening-label" class="sr-only">idle</span></div>
-      </div>
-      <div class="history-heading"><h2>Conversation</h2><button class="secondary" id="clear-history" type="button">Clear history</button></div>
-      <div id="chat-history" class="chat-history" role="region" aria-label="Conversation history" tabindex="0">
-        <p id="history-empty" class="history-empty">Completed turns appear here as you talk or type.</p>
-      </div>
-      <div class="captions" aria-live="polite">
-        <div class="caption"><span class="caption-label">You</span><p id="transcript" class="transcript">Your words will appear here.</p></div>
-        <div class="caption priya-caption"><span class="caption-label">Priya</span><p id="reply" class="reply">Where would you like to go?</p></div>
-      </div>
-      <form id="text-form" autocomplete="off">
-        <label class="sr-only" for="text-input">Message Priya</label>
-        <input id="text-input" type="text" placeholder="Or type a message to Priya">
-        <button class="secondary" type="submit">Send</button>
-      </form>
-      <div class="source-field">
-        <label for="flight-source">Flight data for your next session</label>
-        <select id="flight-source" aria-describedby="flight-source-help">
-          <option value="simulated">Simulated · recorded fares</option>
-          <option value="serpapi" disabled>Google Flights · SerpApi</option>
-          <option value="duffel" disabled>Duffel · test mode</option>
-        </select>
-        <p id="flight-source-help">Recorded fares and simulated bookings.</p>
       </div>
       <div class="session-controls">
         <div class="email-field">
@@ -55,6 +33,29 @@
         </div>
         <button class="primary" id="start" type="button">Start voice session</button>
         <button class="secondary" id="end-voice" type="button" disabled>End voice session</button>
+      </div>
+<details class="settings"><summary>Flight search settings</summary>      <div class="source-field">
+        <label for="flight-source">Flight data for your next session</label>
+        <select id="flight-source" aria-describedby="flight-source-help">
+          <option value="simulated">Simulated · recorded fares</option>
+          <option value="serpapi" disabled>Google Flights · SerpApi</option>
+          <option value="duffel" disabled>Duffel · test mode</option>
+        </select>
+        <p id="flight-source-help">Recorded fares and simulated bookings.</p>
+      </div>
+</details>
+      <div class="captions" aria-live="polite">
+        <div class="caption"><span class="caption-label">You</span><p id="transcript" class="transcript">Your words will appear here.</p></div>
+        <div class="caption priya-caption"><span class="caption-label">Priya</span><p id="reply" class="reply">Where would you like to go?</p></div>
+      </div>
+      <form id="text-form" autocomplete="off">
+        <label class="sr-only" for="text-input">Message Priya</label>
+        <input id="text-input" type="text" placeholder="Or type a message to Priya">
+        <button class="secondary" type="submit">Send</button>
+      </form>
+      <div class="history-heading"><h2>Conversation</h2><details class="history-menu"><summary aria-label="Conversation options">•••</summary><button class="secondary" id="clear-history" type="button">Clear history</button></details></div>
+      <div id="chat-history" class="chat-history" role="region" aria-label="Conversation history" tabindex="0">
+        <p id="history-empty" class="history-empty">Completed turns appear here as you talk or type.</p>
       </div>
       <p id="status" class="status" role="status"></p>
       <p id="booking-update" class="booking-update" role="status"></p>
@@ -73,7 +74,7 @@
         <ul id="itinerary" class="list"></ul>
       </section>
       <section class="audit" aria-label="Receipt checker">
-        <details class="checker-panel" open>
+        <details class="checker-panel">
           <summary><span class="terminal-icon" aria-hidden="true">›_</span> Receipt checker</summary>
           <ul id="checker" class="list"></ul>
           <details class="receipt-drawer"><summary>Signed receipts</summary><ul id="receipts" class="list"></ul></details>
@@ -82,15 +83,15 @@
     </aside>
   </main>
   <footer class="annexure" aria-labelledby="annexure-title">
-    <div class="panel annexure-panel">
-      <h2 id="annexure-title">Annexure · How Nomad works</h2>
+    <details class="panel annexure-panel"><summary id="annexure-title">How Nomad works <small>Annexure</small></summary><div class="guide-grid">
+
       <details><summary>Priya and voice modes</summary><p>Priya interprets what you say and calls Nomad’s tools. Gemini Live streams audio directly and supports interruptions. Browser and Cascade modes check the completed response before speaking. The chat history stays in this browser tab, including after a refresh.</p></details>
       <details><summary>MCP and booking confirmations</summary><p>External AI clients can connect to <a href="/mcp">Nomad’s MCP endpoint</a> to search, compare, book, change and cancel. Nomad requires a verified confirmation for booking actions. Its own voice app captures your reply, and compatible MCP clients can ask on Nomad’s behalf through elicitation.</p></details>
       <details><summary>Signed receipts and the checker</summary><p>Nomad signs receipts for quotes and booking actions. The checker compares rupee amounts in the reply with server receipts. Gemini Live can speak before the check completes, so Nomad flags mismatches and gives a correction after the turn. The checker panel shows what matched or needed correction.</p></details>
       <details><summary>Budget, fees and refunds</summary><p>The ledger tracks available, held, committed, fees, refund pending and refunded amounts. Together they reconcile to your budget. Spendable funds are available funds plus confirmed refunds. Pending refunds stay separate.</p></details>
       <details><summary>Flight sources and itinerary</summary><p>SerpApi searches live Google Flights fares, then Nomad simulates checkout. Recorded fares and Duffel test mode may also be available. The itinerary shows current bookings, local flight times and test references. Hotel and activity options use demo data.</p></details>
       <details><summary>Confirmations by email</summary><p>When email is configured, say “The itinerary looks good,” then “Send my itinerary.” Nomad sends the approved itinerary and its booking confirmations to the address entered for the session. The confirmations are for the demo.</p></details>
-    </div>
+    </div></details>
   </footer>
   <script src="mic.js"></script>
   <script src="player.js"></script>
