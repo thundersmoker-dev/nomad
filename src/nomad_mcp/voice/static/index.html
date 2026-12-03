@@ -8,11 +8,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;650;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=atlas-2">
 </head>
 <body><section class="welcome" aria-labelledby="welcome-title"><canvas id="terrain" aria-hidden="true"></canvas><div class="welcome-inner"><div class="brand">nomad.</div><p class="welcome-label">Your voice travel concierge</p><h1 id="welcome-title">Where shall<br>we go?</h1><p>Tell Priya your destination, dates and budget. Compare flights, add a stay and change your plans out loud.</p><blockquote>“Take me from Bengaluru to Goa this Friday. My budget is ₹20,000.”</blockquote><button id="meet-priya" type="button">Meet Priya →</button><small>Live fares when available · Simulated bookings</small></div>
     <aside class="route-preview" aria-label="Example trip">
-      <div class="route-art"><img src="email-flight.png" alt=""><div id="route-globe" aria-hidden="true"></div></div>
+      <div class="route-art"><img src="route-atlas.svg" alt="Flight routes from India"><div id="route-globe" aria-hidden="true"></div></div>
       <div class="route-ticket"><small>Sample trip · Simulated booking</small><strong>BLR <span>→</span> GOI</strong><div>Bengaluru to Goa <b>₹20,000 budget</b></div></div>
     </aside></section><canvas id="dot-curtain" aria-hidden="true" hidden></canvas>
   <header class="topbar">
@@ -97,7 +97,7 @@
       <details><summary>Confirmations by email</summary><p>When email is configured, say “The itinerary looks good,” then “Send my itinerary.” Nomad sends the approved itinerary and its booking confirmations to the address entered for the session. The confirmations are for the demo.</p></details>
     </div></details>
   </footer>
-  <script src="welcome.js"></script>
+  <script src="welcome.js?v=atlas-2"></script>
   <script src="mic.js"></script>
   <script src="player.js"></script>
   <script src="app.js"></script>

@@ -232,3 +232,11 @@ body:not(.welcoming){background:radial-gradient(ellipse at top right,#ede6fa,tra
  .entering .trip{animation-delay:.09s}
  .chat-turn{animation:panel-arrive .25s ease-out}
 }
+#terrain{opacity:.24;mask-image:linear-gradient(to bottom,transparent 32%,black)}
+@media(min-width:850px) and (min-height:510px){
+ body.welcoming .welcome{grid-template-areas:"intro atlas";grid-template-rows:minmax(0,1fr);column-gap:clamp(24px,5vw,92px)}
+ .welcome-inner{grid-area:intro;justify-self:end;width:min(100%,560px)}
+ .route-preview{grid-area:atlas;width:min(100%,490px);justify-self:start}
+ .route-art img{height:96%;width:auto;max-width:100%;object-fit:contain}
+ .route-ticket{border-color:#776888;background:#282239}
+}
