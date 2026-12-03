@@ -209,3 +209,26 @@ body.welcoming .welcome { height:100dvh; min-height:0; padding:clamp(18px,4vmin,
 #terrain,#dot-curtain { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 #dot-curtain {position:fixed;z-index:99}
 @media(max-height:520px){.welcome blockquote{display:none}.welcome h1 br{display:none}.welcome h1 br:after{content:" "}.welcome-label,.welcome small{margin:5px 0}.welcome h1{font-size:36px}.welcome button{padding:10px 20px}}
+
+.route-preview{display:none}
+@media(min-width:850px) and (min-height:510px){
+ .welcoming .welcome{grid-template-columns:minmax(0,1fr) minmax(0,.95fr);gap:5vw}
+ .route-preview{position:relative;display:grid;justify-items:center}
+ .route-art{position:relative;width:100%;height:clamp(190px,43vh,430px);display:grid;place-items:center}
+ .route-art img{width:55%;max-width:235px}
+ #route-globe{position:absolute;inset:0}
+ .route-art:has(canvas) img{visibility:hidden}
+ .route-ticket{width:min(100%,350px);padding:14px 18px;background:#221e35ed;border:1px solid #9784b8;border-radius:16px;color:#f6efff}
+ .route-ticket small{color:#d7c9ed;margin:0}.route-ticket strong{display:block;font-size:2rem;letter-spacing:.06em;margin:5px 0}
+ .route-ticket strong span{color:#dff7ac}.route-ticket div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:.85rem}.route-ticket b{color:#dff7ac}
+}
+body:not(.welcoming){background:radial-gradient(ellipse at top right,#ede6fa,transparent 55%),#f7f5f9}
+.balance-hero{background:#e7f2d5;color:#304322}
+.conversation-top{background:radial-gradient(ellipse at 85% 85%,#675181,transparent 60%),#272137}
+.primary{background:#41305f}.primary:hover{background:#513b77}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes panel-arrive{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+ .entering .conversation,.entering .trip{animation:panel-arrive .48s ease-out both}
+ .entering .trip{animation-delay:.09s}
+ .chat-turn{animation:panel-arrive .25s ease-out}
+}

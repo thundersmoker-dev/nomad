@@ -6,6 +6,15 @@
   const button = document.querySelector("#meet-priya");
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   body.classList.add("welcoming");
+  if (matchMedia("(min-width: 850px) and (min-height: 510px)").matches && !motion.matches) {
+    const probe = document.createElement("canvas").getContext("webgl2");
+    if (probe) {
+      probe.getExtension("WEBGL_lose_context")?.loseContext();
+      const script = document.createElement("script");
+      script.src = "globe.js";
+      document.head.appendChild(script);
+    }
+  }
   function size(canvas) {
     const scale = Math.min(devicePixelRatio, 1.5);
     canvas.width = Math.round(canvas.clientWidth * scale);
@@ -46,6 +55,7 @@
     function enter() {
       welcome.hidden = true;
       body.classList.remove("welcoming");
+      body.classList.add("entering");
       document.querySelector("#priya-title").setAttribute("tabindex","-1");
       document.querySelector("#priya-title").focus({preventScroll:true});
     }

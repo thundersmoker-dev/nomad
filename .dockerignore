@@ -15,3 +15,5 @@ build/
 tests/
 reports/
 docs/
+
+**/node_modules

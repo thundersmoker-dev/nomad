@@ -1,3 +1,10 @@
+FROM node:22-alpine AS globe
+WORKDIR /build/frontend/globe
+COPY frontend/globe/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/globe/ ./
+RUN npm run build
+
 FROM python:3.12-slim
 
 # uv is copied from the official image so the build needs no network installer step.
@@ -8,6 +15,7 @@ WORKDIR /app
 # The project is installed as a package, so hatchling needs README.md and src/ before the sync.
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
+COPY --from=globe /build/src/nomad_mcp/voice/static/globe.js ./src/nomad_mcp/voice/static/globe.js
 RUN uv sync --frozen --no-dev
 
 # Hugging Face Spaces runs containers as uid 1000 and only /data-like paths are writable.

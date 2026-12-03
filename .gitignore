@@ -11,3 +11,6 @@ __pycache__/
 dist/
 build/
 *.egg-info/
+
+node_modules/
+src/nomad_mcp/voice/static/globe.js
