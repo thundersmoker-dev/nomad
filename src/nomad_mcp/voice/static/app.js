@@ -547,7 +547,12 @@ async function handleTranscript(text) {
     recordTurn(text, ERROR_SAY);
   } finally {
     window.NomadPlayer?.stopThinking?.();
+    if (state.mode === MODE_LIVE) {
+      state.busy = false;
+      refreshIndicator();
+    }
   }
+  if (state.mode === MODE_LIVE) return;
   state.speaking = true;
   stopRecognition();
   setMicPaused(true);
@@ -614,7 +619,7 @@ function endVoice(farewell = "") {
   window.speechSynthesis?.cancel();
   if (farewell) {
     el("reply").textContent = farewell;
-    if (window.speechSynthesis) void speakOne(farewell);
+    if (state.mode !== MODE_LIVE && window.speechSynthesis) void speakOne(farewell);
   }
   setStatus("Voice session ended. Your itinerary is still here.");
   el("start").textContent = "Start new session";

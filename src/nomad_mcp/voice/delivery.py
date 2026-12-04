@@ -28,11 +28,16 @@ logger = logging.getLogger(__name__)
 EMAIL_PATTERN = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 APPROVAL_PHRASES = {
     "the itinerary looks good", "im happy with the itinerary", "i am happy with the itinerary",
-    "im happy with this itinerary", "everything looks good", "yes", "yes yes", "yes please",
-    "yeah", "yep", "looks good", "looks good to me", "yes looks good", "yeah looks good",
-    "haan", "haan looks good", "all good",
+    "im happy with this itinerary", "everything looks good", "looks good to me",
 }
-SEND_PHRASES = {"send my itinerary", "please send my itinerary", "yes send my itinerary"}
+SEND_PHRASES = {"send my itinerary", "please send my itinerary", "yes send my itinerary",
+                "yes send it", "send it", "yes email it"}
+EMAIL_CONFIRMATIONS = {"yes", "yes yes", "yes please", "yeah", "yep", "haan", "looks good"}
+EMAIL_REQUEST = re.compile(
+    r"\b(?:send|email)\s+(?:me\s+)?(?:(?:a|an|the|my|this)\s+)?(?:mail|email|itinerary)"
+    r"(?:\s+by email|\s+on email|\s+to me)?(?:\s+please)?$|\bemail me(?: please)?$"
+)
+EMAIL_DECLINE = re.compile(r"\b(?:no|dont|not|never|later|yet|wait|stop)\b")
 STATUS_PHRASE = re.compile(
     r"\b(?:is|was|did|has|have)\b.*\b(?:email|itinerary)\b.*\b(?:sent|send|emailed|delivered)\b"
     r"|\b(?:did|have)\b.*\b(?:send|email)\b.*\b(?:email|itinerary|it)\b"
@@ -244,25 +249,41 @@ class ItineraryDelivery:
     requested: list[dict[str, Any]] | None = None
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
-    async def respond(self, transcript: str, snapshot: Callable[[], list[dict[str, Any]]]) -> str | None:
+    def intent(self, transcript: str) -> str | None:
         phrase = normalise(transcript)
-        asking_status = bool(STATUS_PHRASE.search(phrase))
-        request = phrase in SEND_PHRASES or bool(re.search(
-            r"(?:^| )(?:can you |please )?(?:send (?:me |my |the )?(?:this |the |my )?(?:mail|email|itinerary)|email (?:me|my itinerary))(?: on email| by email| please)?$", phrase
-        ))
-        if re.search(r"\b(?:dont|not|never|later|yet)\b", phrase):
-            request = False
+        if STATUS_PHRASE.search(phrase):
+            return "status"
+        if EMAIL_DECLINE.search(phrase):
+            if (self.requested is not None or self.approved is not None) and (
+                phrase in {"no", "no thanks", "no not now", "not now", "later", "wait", "stop"}
+                or EMAIL_REQUEST.search(phrase)
+                or phrase.endswith("send it")
+            ):
+                return "decline"
+            return None
+        if phrase in SEND_PHRASES or EMAIL_REQUEST.search(phrase):
+            return "send"
+        if phrase in APPROVAL_PHRASES:
+            return "approve"
+        if self.requested is not None and phrase in EMAIL_CONFIRMATIONS:
+            return "send"
+        return None
+
+    async def respond(self, transcript: str, snapshot: Callable[[], list[dict[str, Any]]]) -> str | None:
         async with self.lock:
-            pending, self.requested = self.requested, None
-            affirmative = pending is not None and phrase in {"yes", "yes yes", "yes please", "yes send it", "haan"}
-            if asking_status:
+            intent = self.intent(transcript)
+            if intent == "status":
                 itinerary = snapshot()
                 if itinerary and self.sent == itinerary:
                     return "Email sent successfully to the address entered for this session."
-                if pending == itinerary and itinerary:
+                if itinerary and self.requested == itinerary:
                     return "Email not sent yet. Please say “yes, send my itinerary” to confirm."
                 return "Email not sent. Review the itinerary first, then say “send my itinerary” when you want it sent."
-            if not (request or affirmative or phrase in APPROVAL_PHRASES):
+            pending, self.requested = self.requested, None
+            if intent == "decline":
+                self.approved = None
+                return "Okay, I won't email the itinerary."
+            if intent is None:
                 return None
             itinerary = snapshot()
             if not itinerary:
@@ -271,10 +292,10 @@ class ItineraryDelivery:
                 return "I've already emailed this itinerary to the address you entered."
             if self.sender is None:
                 return "Your itinerary is confirmed here. Email delivery is currently unavailable."
-            if phrase in APPROVAL_PHRASES:
+            if intent == "approve":
                 self.approved = itinerary
                 return PROMPT
-            if affirmative and pending == itinerary:
+            if pending == itinerary:
                 self.approved = itinerary
             if self.approved != itinerary:
                 self.approved = None

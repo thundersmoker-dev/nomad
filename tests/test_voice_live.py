@@ -281,12 +281,26 @@ def test_successful_cancellation_is_reported_even_if_gemini_omits_it(make_live, 
 
 
 def test_explicit_end_emits_a_mic_stop_event(make_live):
-    live = make_live([heard("Stop listening please."), said("Goodbye."), turn_complete()])
+    live = make_live([heard("Okay, end the session."), said("Goodbye."), turn_complete()])
     frames = run_conversation(live, until="end_voice")
     assert "stopped listening" in frames[-1]["text"]
 
 
 # ---- what the browser sees ----
+
+
+def test_email_turn_suppresses_improvised_model_audio_and_shows_server_status(make_live, monkeypatch):
+    async def status(self, session_id, transcript):
+        assert transcript == "Is the email sent?"
+        return "Email not sent yet."
+
+    monkeypatch.setattr(VoiceShell, "handles_delivery", lambda self, sid, text: text == "Is the email sent?")
+    monkeypatch.setattr(VoiceShell, "delivery_reply", status)
+    live = make_live([heard("Is the email sent?"), audio(MODEL_PCM), said("It's on its way."), turn_complete()])
+    frames = run_conversation(live, until="delivery")
+    assert MODEL_PCM not in frames
+    assert not any(is_type("said")(frame) for frame in frames)
+    assert frames[-1]["text"] == "Email not sent yet."
 
 
 def test_the_browser_gets_heard_said_audio_and_the_turn_snapshot(make_live):

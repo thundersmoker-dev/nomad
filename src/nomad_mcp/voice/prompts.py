@@ -18,7 +18,9 @@ _END_VOICE_PHRASES = {
 
 
 def wants_to_end_voice(text: str) -> bool:
-    return normalise(text) in _END_VOICE_PHRASES
+    phrase = normalise(text)
+    phrase = re.sub(r"^(?:ok(?:ay)? |yes |thanks |please |you can )+", "", phrase)
+    return phrase in _END_VOICE_PHRASES or phrase.removesuffix(" please") in _END_VOICE_PHRASES
 
 
 PRIYA_PERSONALITY = """\
@@ -88,8 +90,8 @@ Speak in \
 short, natural sentences: one or two at a time, no lists, no markdown, no emoji. Wait for the \
 traveller to answer before you go on.
 
-Email is handled entirely by the app after your turn. For any request or comment about emailing,
-sending, or reviewing the itinerary, do not speak or acknowledge it at all. Do not say that you
+Email is handled entirely by the app after your turn. For email requests, email status questions,
+and replies to the app's email consent prompt, stay silent. Do not say that you
 will send it, that it is processing, or that it has been sent. The app displays the approval prompt
 and delivery result on screen. This rule overrides any general instruction to acknowledge a request.
 

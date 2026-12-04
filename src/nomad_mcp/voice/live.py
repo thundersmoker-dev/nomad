@@ -320,7 +320,7 @@ class _Conversation:
 
         for part in getattr(getattr(content, "model_turn", None), "parts", None) or []:
             data = getattr(getattr(part, "inline_data", None), "data", None)
-            if data and not self._turn.is_filler():
+            if data and not self._turn.is_filler() and not self._is_delivery_turn(self._turn):
                 await self._mark_heard_final()
                 await self._browser.send_bytes(data)
         if said:
@@ -343,7 +343,7 @@ class _Conversation:
         await send_json(self._browser, {KEY_TYPE: TYPE_HEARD, KEY_TEXT: "".join(turn.heard), "final": True})
 
     async def _on_said(self, text: str) -> None:
-        if self._turn.is_filler():
+        if self._turn.is_filler() or self._is_delivery_turn(self._turn):
             return
         await self._mark_heard_final()
         self._turn.said.append(text)
@@ -357,6 +357,9 @@ class _Conversation:
         await send_json(self._browser, {KEY_TYPE: TYPE_INTERRUPTED})
 
     # ---- the trust gate ----
+
+    def _is_delivery_turn(self, turn: _Turn) -> bool:
+        return self._bridge.shell.handles_delivery(self._session.session_id, turn.heard_text())
 
     def _record_heard_once(self, turn: _Turn) -> None:
         """Record this traveller turn as a trusted utterance, exactly once. No await: nothing can interleave."""
@@ -382,6 +385,8 @@ class _Conversation:
                 return [_function_response(call, {"error": "Wait for the traveller to finish speaking."}) for call in calls]
             if wants_to_end_voice(turn.heard_text()):
                 return [_function_response(call, {"error": "The traveller ended the voice session."}) for call in calls]
+            if self._is_delivery_turn(turn):
+                return [_function_response(call, {"error": "The app handles itinerary email. Do not speak."}) for call in calls]
             self._record_heard_once(turn)
         except Exception:
             # Fail closed: without the traveller's words on record no tool may run, or a confirmation could be invented.
@@ -444,7 +449,7 @@ class _Conversation:
             self._record_heard_once(turn)
         except Exception:
             logger.exception("could not record the traveller's words for session %s", self._session.session_id)
-        said = "".join(turn.said).strip()
+        said = "" if self._is_delivery_turn(turn) else "".join(turn.said).strip()
         since = turn.since if turn.since is not None else NO_RECEIPTS_SINCE
         snapshot = self._bridge.shell.guard_spoken(self._session.session_id, said, since=since)
         message = {

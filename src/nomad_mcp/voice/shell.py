@@ -89,6 +89,10 @@ class VoiceShell:
     def has_delivery(self, session_id: str) -> bool:
         return self._runtime(session_id).delivery is not None
 
+    def handles_delivery(self, session_id: str, transcript: str) -> bool:
+        delivery = self._runtime(session_id).delivery
+        return delivery is not None and delivery.intent(transcript) is not None
+
     async def delivery_reply(self, session_id: str, transcript: str) -> str | None:
         delivery = self._runtime(session_id).delivery
         if delivery is None:

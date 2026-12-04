@@ -58,7 +58,7 @@ async def test_delivery_requires_approval_of_current_bookings_and_sends_confirma
         return list(itinerary)
 
     assert "review" in await delivery.respond("Send my itinerary", snapshot)
-    assert "I'll email" in await delivery.respond("The itinerary looks good.", snapshot)
+    assert "Itinerary approved" in await delivery.respond("The itinerary looks good.", snapshot)
     itinerary[:] = [replacement]
     assert "review" in await delivery.respond("Send my itinerary", snapshot)
     assert not sent
@@ -77,3 +77,33 @@ async def test_delivery_requires_approval_of_current_bookings_and_sends_confirma
     [attachment] = message.iter_attachments()
     assert attachment.get_filename() == "nomad-confirmation-1.html"
     assert "Test booking only" in attachment.get_content()
+
+
+async def test_conversational_email_request_status_and_confirmation():
+    sent = []
+
+    class Sender:
+        def send(self, recipient, itinerary):
+            sent.append((recipient, itinerary))
+
+    delivery = ItineraryDelivery("traveller@example.com", Sender())
+    itinerary = [{"reference": "ORIGINAL"}]
+
+    def snapshot():
+        return list(itinerary)
+
+    assert await delivery.respond("Yes, yes.", snapshot) is None
+    assert "review" in await delivery.respond("Can you send me a email?", snapshot)
+    assert "not sent yet" in await delivery.respond("Is the email sent?", snapshot)
+    assert not sent
+    assert "won't email" in await delivery.respond("No, not now.", snapshot)
+    assert await delivery.respond("Yes, yes.", snapshot) is None
+    assert "review" in await delivery.respond("Please send me the email.", snapshot)
+    itinerary[:] = [{"reference": "REPLACEMENT"}]
+    assert "review" in await delivery.respond("Yes, send it.", snapshot)
+    assert not sent
+    assert "not sent yet" in await delivery.respond("Is the email sent?", snapshot)
+    assert "I've emailed" in await delivery.respond("Yes, send it.", snapshot)
+    assert "sent successfully" in await delivery.respond("Is the email sent?", snapshot)
+    assert "already emailed" in await delivery.respond("Please send me the email.", snapshot)
+    assert sent == [("traveller@example.com", itinerary)]
