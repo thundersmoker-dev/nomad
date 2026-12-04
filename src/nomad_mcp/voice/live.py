@@ -467,13 +467,34 @@ class _Conversation:
             if wants_to_end_voice(turn.heard_text()):
                 await send_json(self._browser, {KEY_TYPE: "end_voice", KEY_TEXT: VOICE_ENDED_SAY})
                 return
+            notices: list[str] = []
             if turn.budget_ack and "budget" not in said.lower():
                 await send_json(self._browser, {KEY_TYPE: "budget_ack", KEY_TEXT: turn.budget_ack})
+                notices.append(turn.budget_ack)
             if turn.cancellations and (len(turn.cancellations) > 1 or not re.search(r"\bcancell?ed\b", said, re.IGNORECASE)):
-                await send_json(self._browser, {KEY_TYPE: "cancellation_speech", KEY_TEXT: " ".join(say for say, _ in turn.cancellations)})
+                cancellation = " ".join(say for say, _ in turn.cancellations)
+                await send_json(self._browser, {KEY_TYPE: "cancellation_speech", KEY_TEXT: cancellation})
+                notices.append(cancellation)
             delivery = await self._bridge.shell.delivery_reply(self._session.session_id, turn.heard_text())
             if delivery:
                 await send_json(self._browser, {KEY_TYPE: "delivery", "text": delivery})
+                notices.append(delivery)
+            if notices:
+                await self._speak_notice(gemini, " ".join(notices))
+
+    async def _speak_notice(self, gemini: Any, text: str) -> None:
+        """Ask Gemini Live itself to voice server-confirmed notices in Priya's voice."""
+        instruction = genai_types.Content(role="user", parts=[genai_types.Part(
+            text=(
+                "In your usual Priya voice, briefly tell the traveller this confirmed update. "
+                "Keep its meaning and rupee amounts exact. Do not claim an email was sent unless "
+                "the update explicitly says it was sent. Update: " + text
+            ),
+        )])
+        try:
+            await gemini.send_client_content(turns=instruction, turn_complete=True)
+        except Exception:
+            logger.exception("could not ask Gemini to speak a confirmed update for session %s", self._session.session_id)
 
     async def _correct(self, gemini: Any, say: str, display: str) -> None:
         await send_json(self._browser, {KEY_TYPE: TYPE_CORRECTION, "display": display})
