@@ -9,7 +9,7 @@ from google.genai import types as genai_types
 from nomad_mcp.receipts import ReceiptLine
 from nomad_mcp.voice.agent import ToolOutcome
 from nomad_mcp.voice.prompts import CHECK_PREFIX, LIVE_SYSTEM_PROMPT
-from nomad_mcp.voice.routes import PATH_LIVE, PATH_SESSION, PATH_SPEECH
+from nomad_mcp.voice.routes import PATH_LIVE, PATH_SESSION
 from nomad_mcp.voice.shell import VoiceShell
 from voice_harness import (
     FakeGeminiClient,
@@ -401,14 +401,12 @@ BLOCKED_TURN = [
 ]
 
 
-def test_a_blocked_figure_is_flagged_corrected_aloud_and_the_model_is_told(make_live):
+def test_a_blocked_figure_shows_a_correction_and_informs_the_model(make_live):
     live = make_live(BLOCKED_TURN)
 
     with live.connect() as websocket:
         websocket.send_json(live.credentials())
         frames = read_frames(websocket, is_type("correction"))
-        frames += [websocket.receive()["bytes"]]
-        speech = live.api.client.post(PATH_SPEECH, json=live.credentials())
 
     turn = next(f for f in frames if is_type("turn")(f))
     assert turn["display"] == "The flight is ₹7,200."
@@ -417,14 +415,11 @@ def test_a_blocked_figure_is_flagged_corrected_aloud_and_the_model_is_told(make_
     correction = next(f for f in frames if is_type("correction")(f))
     assert correction["display"] == CHECK_PREFIX + RECEIPT_DISPLAY
     assert "7,200" not in correction["display"]
-    assert frames[-1] == CORRECTION_PCM  # the TTS WAV with its header stripped
-    assert live.gemini.tts_calls[-1]["contents"] == CHECK_PREFIX + RECEIPT_SAY
     [note] = live.session.sent_of("client_content")
     assert note["turn_complete"] is False
+    assert live.gemini.tts_calls == []
     note_text = note["turns"].parts[0].text
     assert CHECK_PREFIX + RECEIPT_SAY in note_text
-    assert speech.status_code == 200
-    assert live.gemini.tts_calls[-1]["contents"] == CHECK_PREFIX + RECEIPT_SAY  # last_say is the correction
 
 
 def test_a_backed_figure_sends_no_correction_and_no_note(make_live):
@@ -435,17 +430,6 @@ def test_a_backed_figure_sends_no_correction_and_no_note(make_live):
     assert not any(is_type("correction")(f) for f in frames if isinstance(f, dict))
     assert live.session.sent_of("client_content") == []
     assert live.gemini.tts_calls == []
-
-
-def test_a_failed_correction_voice_still_shows_the_correction_on_screen(make_live):
-    live = make_live(BLOCKED_TURN, tts_error=RuntimeError("tts down"))
-
-    with live.connect() as websocket:
-        websocket.send_json(live.credentials())
-        frames = read_frames(websocket, is_type("error"))
-
-    assert any(is_type("correction")(f) for f in frames if isinstance(f, dict))
-    assert live.session.sent_of("client_content")
 
 
 def test_a_tool_that_raises_is_reported_to_the_model_without_stopping_the_call(make_live):
