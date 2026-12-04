@@ -663,20 +663,18 @@ function onLiveText(message) {
     }
   }
   else if (message.type === "delivery") {
-    window.NomadPlayer.flush();
+    // Gemini Live owns spoken output in this mode. Keep server delivery updates visual
+    // so a browser TTS voice never overlaps Gemini's voice.
     el("reply").textContent = message.text;
     setStatus(message.text);
     recordTurn("", message.text);
-    if (window.speechSynthesis) void speakOne(message.text);
   }
   else if (message.type === "end_voice") endVoice(message.text);
   else if (message.type === "cancellation_speech" || message.type === "budget_ack") {
     el("reply").textContent = message.text;
     recordTurn("", message.text);
-    if (window.speechSynthesis) {
-      window.NomadPlayer.flush();
-      void speakOne(message.text);
-    }
+    // These are server-side safety acknowledgements. In Live mode Gemini remains
+    // the only voice, while the same text is still visible and saved in chat history.
   }
   else if (message.type === "turn") {
     window.NomadPlayer?.stopThinking?.();

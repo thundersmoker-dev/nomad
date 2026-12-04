@@ -477,11 +477,6 @@ class _Conversation:
 
     async def _correct(self, gemini: Any, say: str, display: str) -> None:
         await send_json(self._browser, {KEY_TYPE: TYPE_CORRECTION, "display": display})
-        try:
-            await self._browser.send_bytes(wav_to_pcm(await self._bridge.speaker.synthesize(say)))
-        except TtsError:
-            logger.exception("could not speak the correction for session %s", self._session.session_id)
-            await send_json(self._browser, {KEY_TYPE: TYPE_ERROR, "message": MSG_CORRECTION_NOT_SPOKEN})
         note = genai_types.Content(role="user", parts=[genai_types.Part(text=CORRECTION_NOTE.format(say=say))])
         try:
             await gemini.send_client_content(turns=note, turn_complete=False)
