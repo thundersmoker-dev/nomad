@@ -65,15 +65,14 @@ def rich() -> World:
 
 
 class TestNoDuplicateBookings:
-    def test_two_holds_on_the_same_option_are_one_hold_the_second_replacing_the_first(self, world):
+    def test_a_second_hold_on_the_same_option_keeps_the_first_token(self, world):
         first = world.hold(KAYAKING)
         second = world.hold(KAYAKING)
 
-        assert second["ok"]
-        assert world.rupees()[Account.HELD] == 2_500  # locked once, not twice
+        assert error_of(second) == ErrorCode.BAD_INPUT
+        assert world.rupees()[Account.HELD] == 2_500
         world.traveller_says("yes book it")
-        assert error_of(commit(world, first)) == ErrorCode.TOKEN_INVALID
-        assert commit(world, second)["ok"]
+        assert commit(world, first)["ok"]
         assert world.supplier.booking_count(KAYAKING) == 1
         assert world.rupees()[Account.COMMITTED] == 2_500
 
@@ -322,19 +321,17 @@ class TestOneYesOneAction:
 
         assert error_of(commit(world, second)) == ErrorCode.CONFIRMATION_REQUIRED
 
-    def test_with_two_actions_waiting_a_yes_confirms_neither(self, world):
-        flight, extra = world.hold(DEPARTURE), world.hold(KAYAKING)  # the second could be an injected agent's
+    def test_disjoint_holds_also_wait_for_the_first_confirmation(self, world):
+        flight = world.hold(DEPARTURE)
+        extra = world.hold(KAYAKING)
+        assert error_of(extra) == ErrorCode.BAD_INPUT
+        assert "IndiGo 6E 512" in flight["confirm_phrase"]
         world.traveller_says("yes book it")
-
-        refused = commit(world, flight)
-
-        assert error_of(refused) == ErrorCode.CONFIRMATION_REQUIRED
-        assert "more than one thing waiting" in refused["say"]
-        assert world.supplier.live_bookings() == []
-        assert error_of(commit(world, extra)) == ErrorCode.CONFIRMATION_REQUIRED
+        assert commit(world, flight)["ok"]
+        assert world.supplier.booking_count(KAYAKING) == 0
 
     def test_saying_no_clears_everything_that_was_waiting_so_the_traveller_can_start_over(self, world):
-        flight, extra = world.hold(DEPARTURE), world.hold(KAYAKING)
+        flight = world.hold(DEPARTURE)
         world.traveller_says("no, just the flight")
 
         world.service.get_itinerary(world.session_id)
@@ -343,7 +340,7 @@ class TestOneYesOneAction:
         assert error_of(commit(world, flight)) in (ErrorCode.TOKEN_INVALID, ErrorCode.CONFIRMATION_REQUIRED)
         again = world.hold(DEPARTURE)
         world.traveller_says("yes book it")
-        assert commit(world, again)["ok"] and extra["ok"]
+        assert commit(world, again)["ok"]
 
     @pytest.mark.parametrize(
         "words",

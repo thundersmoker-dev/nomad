@@ -75,8 +75,8 @@ traveller hears "Let me check that." followed by the receipt's own sentence.
   nothing while two actions are waiting. Text inside tool results can never confirm anything. Missing
   confirmation fails closed with `CONFIRMATION_REQUIRED`.
 - **The budget is the traveller's.** `update_profile` only sets an amount the traveller just said out loud.
-- **Changing your mind is free.** A new hold or proposal replaces the old one for the same options or booking,
-  and saying "no" releases whatever was waiting for a yes.
+- **One booking hold per trip.** Its confirmation names the items. Saying "no" releases the hold,
+  and retrying with the original idempotency key returns the same hold.
 - **The ledger cannot drift.** Six accounts (`available, held, committed, fees, refund_pending, refunded`) plus the
   off-book `external`; the books must sum to the budget and none may go negative after every write.
 - **Idempotent writes.** Retrying a lost response with the same key returns the original result and never books twice.

@@ -18,7 +18,7 @@ _NATO = {
     "Y": "Yankee", "Z": "Zulu",
 }  # fmt: skip
 _NOON_HOUR = 12
-_MORNING_START, _AFTERNOON_START, _EVENING_START, _NIGHT_START = 5, 12, 17, 21
+_MORNING_START, _AFTERNOON_START, _EVENING_START, _NIGHT_START = 4, 12, 17, 21
 
 
 def say_date(value: date | datetime) -> str:

@@ -175,7 +175,6 @@ class SerpApiSupplier:
         if not isinstance(suggestions, list):
             raise SupplierError("SerpApi returned an invalid airport lookup response.")
         exact: dict[str, str] = {}
-        nearby: dict[str, str] = {}
         query_key = _place_key(name)
         for match in suggestions:
             if not isinstance(match, dict) or not isinstance(match.get("airports"), list):
@@ -193,15 +192,13 @@ class SerpApiSupplier:
                 except UnknownPlace:
                     continue
                 label = f"{airport.get('name') or city} ({code})"
-                nearby[code] = label
                 airport_names = {_place_key(str(airport.get(key) or "")) for key in ("name", "city")}
                 if query_key in names or query_key in airport_names or query_key == _place_key(city):
                     exact[code] = label
         if len(exact) == 1:
             return next(iter(exact)), ""
-        candidates = exact or nearby
-        if candidates:
-            options = ", ".join(list(candidates.values())[:6])
+        if exact:
+            options = ", ".join(list(exact.values())[:6])
             return None, f"Which airport did you mean for {name!r}? Use one of these airport codes: {options}."
         return None, f"I couldn't find an airport for {name!r}. Try a nearby city or a three-letter airport code."
 

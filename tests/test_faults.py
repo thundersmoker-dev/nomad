@@ -156,8 +156,8 @@ def test_the_booking_id_of_something_never_booked_is_a_failure():
 def test_without_idempotency_replay_a_lost_response_is_not_survivable(monkeypatch):
     monkeypatch.setattr(BookingService, "_replay", lambda self, *args, **kwargs: None)
 
-    # The retry now books a second, superseding hold, and the books refuse to record the key twice.
-    assert_failed_because(replay(FaultName.LOST_RESPONSE), "UNIQUE constraint failed: idempotency")
+    # The active hold prevents a duplicate, but the original successful reply was still lost.
+    assert_failed_because(replay(FaultName.LOST_RESPONSE), "the retry returned a different answer")
 
 
 def test_without_the_single_use_token_a_duplicate_retry_is_not_refused(monkeypatch):

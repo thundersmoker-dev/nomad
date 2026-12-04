@@ -285,7 +285,7 @@ def _activity_violations(
         return []
     earliest = chains[0].arrival + ACTIVITY_BUFFER_AFTER_ARRIVAL
     latest = chains[-1].departure if len(chains) > 1 else None
-    if activity.start >= earliest and (latest is None or activity.start < latest):
+    if activity.start >= earliest and (latest is None or activity.end <= latest):
         return []
     local = _local(activity.start, activity.timezone)
     when = f"{say_date(local)} at {say_time(local)}"

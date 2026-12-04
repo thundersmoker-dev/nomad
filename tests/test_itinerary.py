@@ -126,9 +126,9 @@ def test_activity_exactly_two_hours_after_arrival_is_ok():
     assert check_itinerary([outbound(0), activity("kayak", at(0, 10, 40))]) == []
 
 
-def test_activity_after_return_departure_is_flagged_but_before_is_ok():
-    assert check_itinerary([outbound(0), return_flight(), activity("a", at(3, 17, 59))]) == []
-    late = check_itinerary([outbound(0), return_flight(), activity("a", at(3, 18))])
+def test_activity_must_finish_by_the_return_departure():
+    assert check_itinerary([outbound(0), return_flight(), activity("a", at(3, 16))]) == []
+    late = check_itinerary([outbound(0), return_flight(), activity("a", at(3, 16, 1))])
     assert [v.rule for v in late] == [Rule.ACTIVITY_INSIDE_STAY]
 
 

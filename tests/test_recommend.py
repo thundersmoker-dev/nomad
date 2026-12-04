@@ -46,13 +46,13 @@ def test_time_of_day_match_adds_fifty():
     ranked = recommend(FLIGHTS, spendable_paise=PLENTY, wants=Wants(time_of_day="morning"))
     assert [r.option_id for r in ranked][:2] == ["indigo", "airindia"]
     assert 50 in points(ranked, "indigo").values()
-    assert points(ranked, "akasa") == {}
+    assert 50 not in points(ranked, "akasa").values()
 
 
 def test_red_eye_penalty_only_when_profile_asks():
     plain = recommend(FLIGHTS, spendable_paise=PLENTY)
     avoiding = recommend(FLIGHTS, spendable_paise=PLENTY, profile=RecommendProfile(no_red_eye=True))
-    assert points(plain, "akasa") == {}
+    assert -40 not in points(plain, "akasa").values()
     assert -40 in points(avoiding, "akasa").values()
     assert avoiding[-1].option_id == "akasa"
 
@@ -62,7 +62,7 @@ def test_loyalty_bonus_matches_airline_case_insensitively():
         FLIGHTS, spendable_paise=PLENTY, profile=RecommendProfile(loyalty={"air india": "AI123"})
     )
     assert 10 in points(ranked, "airindia").values()
-    assert points(ranked, "indigo") == {}
+    assert 10 not in points(ranked, "indigo").values()
 
 
 def test_beach_facing_bonus_only_when_asked():
@@ -85,7 +85,7 @@ def test_equal_prices_and_single_option():
     same = recommend([flight("a", 7, 100), flight("b", 8, 100)], spendable_paise=PLENTY)
     assert same[0].parts[-1].reason == "same price as the runner-up"
     only = recommend([flight("a", 7, 100)], spendable_paise=PLENTY)
-    assert only[0].parts == ()
+    assert all("runner-up" not in part.reason for part in only[0].parts)
 
 
 def test_over_budget_options_stay_listed_after_affordable_with_shortfall():
@@ -113,6 +113,18 @@ def test_parse_wants():
     assert parse_wants(None) == Wants()
     assert parse_wants("a morning flight") == Wants(time_of_day="morning")
     assert parse_wants("beach facing hotel") == Wants(beach_facing=True)
+
+
+def test_price_and_time_preferences_change_the_ranking():
+    early = flight("early", 6, 420_000)
+    cheaper = flight("cheaper", 9, 526_500)
+    expensive = flight("expensive", 10, 830_400)
+    ranked = recommend(
+        [expensive, early, cheaper], spendable_paise=2_000_000,
+        wants=parse_wants("cheap and not too early"),
+    )
+    assert [r.option_id for r in ranked] == ["cheaper", "expensive", "early"]
+    assert any(p.points > 0 and "remaining budget" in p.reason for p in ranked[0].parts)
 
 
 def test_bad_inputs_fail_loudly():

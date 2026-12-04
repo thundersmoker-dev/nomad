@@ -89,7 +89,8 @@ class TestSearch:
         found = world.service.search_flights(world.session_id, "Bangalore", "Goa", "friday")
         assert found["ok"] and found["count"] == 3
         assert found["results"][0]["date_say"] == "Friday, 4 December"
-        assert found["results"][0]["options"][0]["option_id"] == DEPARTURE
+        options = found["results"][0]["options"]
+        assert options[0]["price_paise"] == min(o["price_paise"] for o in options)
         assert "Friday, 4 December" in found["say"]
         assert_speakable(world, found)
 
@@ -127,11 +128,48 @@ class TestSearch:
         found = world.service.search_stays(world.session_id, "goa", "2026-12-04", "2027-02-04")
         assert error_of(found) == ErrorCode.BAD_INPUT
 
+    def test_ranked_search_pages_and_explains_missing_hotel_coverage(self, world):
+        search = world.service.search_flights
+        page = search(world.session_id, "BLR", "GOI", "friday", limit=1, wants="cheap")
+        more = search(world.session_id, "BLR", "GOI", "friday", limit=1, wants="cheap", offset=page["next_offset"])
+        first = page["results"][0]["options"][0]
+        second = more["results"][0]["options"][0]
+        assert first["price_paise"] < second["price_paise"]
+        assert len(page["receipt"]["lines"]) == 1
+        assert first["title"] in page["display"]
+        assert_speakable(world, more)
+        missing = world.service.search_stays(world.session_id, "Udaipur", "friday", "monday")
+        assert missing["count"] == 0 and "Hotels aren't available for Udaipur" in missing["say"]
+        past = search(world.session_id, "BLR", "GOI", "2020-01-01")
+        assert error_of(past) == ErrorCode.BAD_INPUT and "today or later" in past["say"]
+
+    def test_recommend_skips_a_bad_id_and_signs_the_explanation(self, world):
+        flights = world.service.search_flights(world.session_id, "BLR", "GOI", "friday")
+        ids = [o["option_id"] for o in flights["results"][0]["options"]]
+        ranked = world.service.recommend(world.session_id, [*ids, "missing-flight"], "cheap")
+        assert ranked["skipped_option_ids"] == ["missing-flight"]
+        assert "remaining budget" in ranked["why"] and "less than" in ranked["why"]
+        assert_speakable(world, ranked)
+
+    def test_family_activity_preferences_use_recorded_tags(self, world):
+        result = world.service.search_activities(
+            world.session_id, "Goa", "sunday", "sunday", wants="family friendly", limit=2,
+        )
+        options = result["results"][0]["options"]
+        assert all("family" in o["details"]["tags"] for o in options)
+        assert result["count"] > len(options) and "activities" in result["say"]
+
 
 # ---- profile and recommend -------------------------------------------------------------
 
 
 class TestProfile:
+    def test_invalid_home_city_and_negative_budget_have_clear_errors(self, world):
+        city = world.service.update_profile(world.session_id, home_city="Narnia")
+        assert error_of(city) == ErrorCode.BAD_INPUT and "home city" in city["say"]
+        budget = world.service.update_profile(world.session_id, budget_inr=-5000)
+        assert error_of(budget) == ErrorCode.BAD_INPUT and "zero rupees or more" in budget["say"]
+
     def test_setting_a_budget_funds_the_session(self):
         world = make_world(budget_rupees=None)
         assert total_of(world) == 0
@@ -151,7 +189,9 @@ class TestProfile:
     def test_preferences_are_validated_and_saved(self, world):
         saved = world.service.update_profile(world.session_id, preferences={"no_red_eye": True, "loyalty": {"IndiGo": "X1"}})
         assert saved["ok"] and saved["preferences"]["no_red_eye"] is True
-        assert error_of(world.service.update_profile(world.session_id, preferences={"mood": "happy"})) == ErrorCode.BAD_INPUT
+        partial = world.service.update_profile(world.session_id, preferences={"mood": "happy", "seat": "aisle"})
+        assert partial["ok"] and partial["preferences"]["seat"] == "aisle"
+        assert partial["ignored_preference_keys"] == ["mood"]
 
     @pytest.mark.parametrize("arguments", [{}, {"budget_inr": True}, {"budget_inr": 12.5}, {"home_city": "  "}])
     def test_nonsense_is_refused(self, world, arguments):

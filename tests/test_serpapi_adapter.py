@@ -107,6 +107,17 @@ def test_multiple_airports_require_a_choice_before_spending_a_fare_search():
     assert [request.url.params["engine"] for request in fake.requests] == ["google_flights_autocomplete"]
 
 
+def test_unrelated_airport_suggestions_are_not_offered_as_matches():
+    fake = FakeSerpApi(body={"suggestions": [{
+        "name": "Fort Lauderdale", "airports": [{"id": "FLL", "name": "Fort Lauderdale"}],
+    }]})
+    supplier, _, _ = make(fake)
+    with pytest.raises(UnknownPlace, match="couldn't find an airport") as error:
+        supplier.search(OptionKind.FLIGHT, origin="Bengaluru", destination="Atlantis", date=DAY)
+    assert "FLL" not in str(error.value)
+    assert [request.url.params["engine"] for request in fake.requests] == ["google_flights_autocomplete"]
+
+
 def test_real_indian_flights_become_options_in_local_time_and_paise():
     supplier, _, _ = make()
 

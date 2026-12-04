@@ -124,15 +124,14 @@ def lost_response(run: Run) -> None:
 
 
 def duplicate_retry(run: Run) -> None:
-    """A replaced or used token, a second hold of what is booked, a changed request under an old key: all refused."""
+    """An overlapping hold, a used token, and changed requests under old keys are refused."""
     base = run.trip.base
     hold_key = run.key()
-    first = run.expect_ok(run.hold(*base, key=hold_key))
-    held = run.expect_ok(run.hold(*base))  # asked again: the new quote replaces the old, it does not double the money
-    run.expect(run.balances()[Account.HELD] == run.base_total(), "two holds of the same options locked the money twice")
-    run.traveller_says(Words.BOOK)
-    run.expect_error(run.commit(first, Words.BOOK_QUOTE), ErrorCode.TOKEN_INVALID)
+    held = run.expect_ok(run.hold(*base, key=hold_key))
+    run.expect_error(run.hold(*base), ErrorCode.BAD_INPUT)
+    run.expect(run.balances()[Account.HELD] == run.base_total(), "a second hold changed the held balance")
     run.expect_nothing_booked()
+    run.traveller_says(Words.BOOK)
     run.expect_ok(run.commit(held, Words.BOOK_QUOTE))
     before = run.balances()
 
@@ -310,7 +309,15 @@ def itinerary_break(run: Run) -> None:
     _accept_follow_ups(run, applied["follow_ups"])
     run.expect(not run.itinerary()["violations"], "the swap's knock-ons were accepted but the itinerary is still broken")
 
-    held = run.expect_ok(run.hold(trip.breaking_option))
+    before = run.balances()
+    attempt = run.hold(trip.breaking_option)
+    if trip.breaking_option.startswith("activity:"):
+        refused = run.expect_error(attempt, ErrorCode.RULE_VIOLATION)
+        run.expect(bool(refused["violations"]), "the refused activity names no rule")
+        run.expect(all(v["resolution"] is None for v in refused["violations"]), "offered to cancel an unbooked activity")
+        run.expect_balances_unchanged(before, "a refused activity")
+        return
+    held = run.expect_ok(attempt)
     run.expect(held["knock_ons"], "booking outside the trip was allowed without a word")
     run.expect("Heads up" in held["say"], "the traveller is not told about the knock-on")
     run.traveller_says(Words.BOOK)

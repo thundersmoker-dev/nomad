@@ -88,7 +88,8 @@ the same with digits. Agents never compute money.
 1. `search_flights(origin: str, destination: str, date: str, time_of_day: str = "any", return_date: str | None = None)`
 2. `search_stays(city: str, check_in: str, check_out: str, beach_facing: bool | None = None)`
 3. `search_activities(city: str, date_from: str, date_to: str, query: str | None = None)`
-4. `recommend(option_ids: list[str], wants: str | None = None)` → ranked, score parts, shortfall labels.
+   All three searches accept `wants`, `offset` and `limit`. Follow `next_offset` for the next page of ranked results per leg.
+4. `recommend(option_ids: list[str], wants: str | None = None)` → ranked, score parts, explanation, skipped IDs and shortfall labels.
 5. `get_profile()`
 6. `update_profile(budget_inr: int | None = None, home_city: str | None = None, preferences: dict | None = None)` — preferences keys: seat, meal, no_red_eye (bool), loyalty (dict airline→number). A budget is accepted only if the traveller said that amount in one of their last three trusted utterances (a session with no trusted utterance and no budget yet may set its first one; `ALLOW_UNVERIFIED_CONFIRMATION=true` lifts the check); at most ₹10 crore.
 7. `get_itinerary()` → bookings, active holds, pending changes, event log tail, rule violations.
@@ -117,7 +118,7 @@ A confirmation for hold/change X is valid iff ALL hold:
 - `confirmation_text` (normalised: lowercase, punctuation stripped, whitespace collapsed) is a substring of that utterance (so the agent must quote the traveller's own words);
 - the utterance is then spent (`utterances.used_by`): one yes confirms one action;
 - no other hold, or change not proposed as a knock-on follow-up, is waiting (a yes cannot say which one it was for).
-A traveller utterance that refuses (the negating words above) releases every hold and change created before it, and a new hold or proposal replaces the waiting one on the same options or booking.
+A traveller utterance that refuses (the negating words above) releases every hold and change created before it. Only one booking hold can be active per trip. A new change proposal replaces the waiting one for the same booking.
 If no trusted utterance exists and the MCP client supports elicitation, the server elicits
 (`ctx.elicit`) a yes/no with the server-written question; an accepted "yes" is recorded as an
 elicitation utterance. Otherwise return CONFIRMATION_REQUIRED (fail closed). Env
@@ -162,8 +163,9 @@ Pure functions over the session's active bookings (+ an optional proposed change
 `events` table is the append-only itinerary event log (held, committed, changed, cancelled, refund_confirmed, supplier_cancelled).
 
 ## 8. Recommend (recommend.py)
-Score in parts, each `{points, reason}`: +50 matches requested time_of_day/wants; −40 red-eye when profile
-no_red_eye; +10 loyalty programme match; +20 beach_facing when asked; price part: "₹X more than the runner-up".
+Score in parts, each `{points, reason}`. Points reflect time, arrival cutoff, red-eye, loyalty,
+beach-facing and family preferences when applicable, plus the share of the remaining budget left after purchase.
+An explicit preference for low prices increases the budget weight. The top match includes a fare comparison when prices differ.
 Over-spendable options stay in the list labelled `shortfall_paise` and "₹X over what's left". Deterministic.
 
 ## 9. Config (.env.example)

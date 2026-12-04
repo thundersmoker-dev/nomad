@@ -41,6 +41,7 @@ from nomad_mcp.db import DEFAULT_CLOCK, Clock, NomadConnection, connect, from_is
 from nomad_mcp.itinerary import (
     ItineraryBooking,
     Resolution,
+    Rule,
     Violation,
     check_itinerary,
     new_violations,
@@ -48,7 +49,7 @@ from nomad_mcp.itinerary import (
 from nomad_mcp.ledger import InsufficientFunds, Ledger
 from nomad_mcp.money import PAISE_PER_RUPEE, amount_words, fmt_inr, require_paise, rupees
 from nomad_mcp.receipts import Receipt, ReceiptLine, ReceiptSigner, ReceiptStore
-from nomad_mcp.recommend import Candidate, RecommendProfile, parse_wants
+from nomad_mcp.recommend import Candidate, RankedOption, RecommendProfile, parse_wants
 from nomad_mcp.recommend import recommend as rank_options
 from nomad_mcp.sessions import (
     ConfirmationReason,
@@ -63,7 +64,8 @@ from nomad_mcp.sessions import (
 )
 from nomad_mcp.speech import phonetic, say_date, say_time
 from nomad_mcp.suppliers import Attr, Option, PolicyKey, Supplier, SupplierBooking, available_flight_sources, get_supplier
-from nomad_mcp.suppliers.base import OptionNotFound, SupplierError, TimeOfDay
+from nomad_mcp.suppliers.base import OptionNotFound, SupplierError, TimeOfDay, UnknownPlace
+from nomad_mcp.suppliers.places import is_known_city
 from nomad_mcp.voice.checker import extract_amounts, spoken_rupees
 
 logger = logging.getLogger(__name__)
@@ -236,6 +238,7 @@ def _refund_clause(m: Money, refund: int) -> str:
 
 
 def _option_view(option: Option) -> dict[str, Any]:
+    end_label = {OptionKind.FLIGHT: "arrives", OptionKind.STAY: "check_out", OptionKind.ACTIVITY: "ends"}
     return {
         "option_id": option.id,
         "kind": option.kind,
@@ -245,7 +248,7 @@ def _option_view(option: Option) -> dict[str, Any]:
         "start": option.start.isoformat(),
         "end": option.end.isoformat(),
         "when": f"{say_date(option.start)} at {say_time(option.start)}",
-        "arrives": f"{say_date(option.end)} at {say_time(option.end)}",
+        end_label[option.kind]: f"{say_date(option.end)} at {say_time(option.end)}",
         "price_paise": option.price_paise,
         "price": fmt_inr(option.price_paise),
         "details": {key: value for key, value in option.attrs.items()},
@@ -431,96 +434,159 @@ class BookingService:
         date: str,
         time_of_day: str = TimeOfDay.ANY,
         return_date: str | None = None,
+        wants: str | None = None,
+        offset: int = 0,
+        limit: int = 5,
     ) -> dict[str, Any]:
         _require_text(origin, "origin")
         _require_text(destination, "destination")
-        day = resolve_date(date, self._today(), "date")
-        options = self._supplier_for(session_id).search(OptionKind.FLIGHT, origin=origin, destination=destination, date=day, time_of_day=time_of_day)
-        found = {"date": day.isoformat(), "date_say": say_date(day), "options": options}
-        results = [found]
-        if return_date is not None:
-            back = resolve_date(return_date, self._today(), "return_date")
-            returning = self._supplier_for(session_id).search(OptionKind.FLIGHT, origin=destination, destination=origin, date=back, time_of_day=time_of_day)
-            results.append({"date": back.isoformat(), "date_say": say_date(back), "options": returning})
-        return self._search_response(session_id, "flight", results)
+        today = self._today()
+        day = resolve_date(date, today, "date")
+        back = resolve_date(return_date, today, "return_date") if return_date is not None else None
+        if day < today or (back is not None and back < today):
+            raise ValueError("Flight dates must be today or later.")
+        if back is not None and back < day:
+            raise ValueError("The return date must be on or after departure.")
+        supplier = self._supplier_for(session_id)
+        results = [{"date": day.isoformat(), "date_say": say_date(day), "options": supplier.search(
+            OptionKind.FLIGHT, origin=origin, destination=destination, date=day, time_of_day=time_of_day,
+        )}]
+        if back is not None:
+            results.append({"date": back.isoformat(), "date_say": say_date(back), "options": supplier.search(
+                OptionKind.FLIGHT, origin=destination, destination=origin, date=back, time_of_day=time_of_day,
+            )})
+        return self._search_response(session_id, "flight", results, wants, offset, limit)
 
     @_tool
     def search_stays(
-        self, session_id: str, city: str, check_in: str, check_out: str, beach_facing: bool | None = None
+        self, session_id: str, city: str, check_in: str, check_out: str, beach_facing: bool | None = None,
+        wants: str | None = None, offset: int = 0, limit: int = 5,
     ) -> dict[str, Any]:
         _require_text(city, "city")
         arrive = resolve_date(check_in, self._today(), "check_in")
         leave = resolve_date(check_out, self._today(), "check_out")
-        options = self._supplier_for(session_id).search(OptionKind.STAY, city=city, check_in=arrive, check_out=leave, beach_facing=beach_facing)
+        supplier = self._supplier_for(session_id)
+        try:
+            options = supplier.search(OptionKind.STAY, city=city, check_in=arrive, check_out=leave, beach_facing=beach_facing)
+            covered = bool(options) or (beach_facing is not None and bool(supplier.search(
+                OptionKind.STAY, city=city, check_in=arrive, check_out=leave,
+            )))
+        except UnknownPlace:
+            options, covered = [], False
         label = f"{say_date(arrive)} to {say_date(leave)}"
-        return self._search_response(session_id, "stay", [{"date": arrive.isoformat(), "date_say": label, "options": options}])
+        return self._search_response(
+            session_id, "stay", [{"date": arrive.isoformat(), "date_say": label, "options": options}],
+            wants, offset, limit, empty_message=None if covered else f"Hotels aren't available for {city} in Nomad yet.",
+        )
 
     @_tool
     def search_activities(
-        self, session_id: str, city: str, date_from: str, date_to: str, query: str | None = None
+        self, session_id: str, city: str, date_from: str, date_to: str, query: str | None = None,
+        wants: str | None = None, offset: int = 0, limit: int = 5,
     ) -> dict[str, Any]:
         _require_text(city, "city")
         first = resolve_date(date_from, self._today(), "date_from")
         last = resolve_date(date_to, self._today(), "date_to")
         options = self._supplier_for(session_id).search(OptionKind.ACTIVITY, city=city, date_from=first, date_to=last, query=query)
         label = say_date(first) if first == last else f"{say_date(first)} to {say_date(last)}"
-        return self._search_response(session_id, "activity", [{"date": first.isoformat(), "date_say": label, "options": options}])
+        return self._search_response(session_id, "activity", [
+            {"date": first.isoformat(), "date_say": label, "options": options},
+        ], wants, offset, limit)
 
-    def _search_response(self, session_id: str, noun: str, results: list[dict[str, Any]]) -> dict[str, Any]:
-        """One response for one or two searches (outbound and return), with a quote receipt."""
-        all_options = [option for result in results for option in result["options"]]
-        views = [
-            {"date": r["date"], "date_say": r["date_say"], "options": [_option_view(o) for o in r["options"]]}
-            for r in results
-        ]
-        payload: dict[str, Any] = {"ok": True, "results": views, "count": len(all_options)}
-        if not all_options:
-            say = f"I couldn't find any {noun}s for {' and '.join(r['date_say'] for r in results)}."
-            payload.update({"say": say, "display": say, "receipt": None})
-            return payload
-
-        def sentence(m: Money) -> str:
-            parts = []
-            for result in results:
-                shown = result["options"][:SAY_AT_MOST_OPTIONS]
-                if not shown:
-                    parts.append(f"No {noun}s on {result['date_say']}.")
-                    continue
-                items = "; ".join(f"{_describe(o)} for {m(o.price_paise)}" for o in shown)
-                count = len(result["options"])
-                intro = f"For {result['date_say']} I found {_plural(count, noun)}"
-                if count > len(shown):
-                    intro += ". Here are a few"
-                parts.append(f"{intro}: {items}.")
-            return " ".join(parts)
-
-        say, display = _both(sentence)
-        lines = [ReceiptLine(o.title, o.price_paise) for o in all_options]
-        receipt = self._issue(session_id, ReceiptKind.QUOTE, lines, say, display)
-        payload.update({"say": say, "display": display, "receipt": receipt.to_dict()})
-        return payload
-
-    @_tool
-    def recommend(self, session_id: str, option_ids: list[str], wants: str | None = None) -> dict[str, Any]:
-        ids = self._require_option_ids(option_ids)
-        self._sweep_locked(session_id)  # an expired hold still looks like spent money until swept
-        options = [self._supplier_for(session_id).get(option_id) for option_id in ids]
+    def _rank_options(self, session_id: str, options: list[Option], wants: str | None) -> list[RankedOption]:
         profile = self.sessions.get_profile(session_id)
         loyalty = profile.preferences.get(PreferenceKey.LOYALTY, {})
-        ranked = rank_options(
-            [Candidate(o.id, o.kind, o.title, o.price_paise, o.start, o.attrs) for o in options],
+        return rank_options(
+            [Candidate(o.id, o.kind, o.title, o.price_paise, o.start, o.attrs, end=o.end) for o in options],
             spendable_paise=self.ledger.spendable(session_id),
             wants=parse_wants(wants),
             profile=RecommendProfile(bool(profile.preferences.get(PreferenceKey.NO_RED_EYE, False)), dict(loyalty)),
         )
-        by_id = {option.id: option for option in options}
-        top = ranked[0]
+
+    def _search_response(
+        self, session_id: str, noun: str, results: list[dict[str, Any]],
+        wants: str | None, offset: int, limit: int, *, empty_message: str | None = None,
+    ) -> dict[str, Any]:
+        """Rank and page each leg separately. Quote only the options returned on this page."""
+        if offset < 0 or not 1 <= limit <= 10:
+            raise ValueError("Use a non-negative offset and a limit from 1 to 10.")
+        self._sweep_locked(session_id)
+        views, page_options = [], []
+        plural = "activities" if noun == "activity" else f"{noun}s"
+        for result in results:
+            options = result["options"]
+            by_id = {o.id: o for o in options}
+            ranked = self._rank_options(session_id, list(by_id.values()), wants)
+            page = [by_id[r.option_id] for r in ranked[offset:offset + limit]]
+            page_options.append(page)
+            views.append({
+                "date": result["date"], "date_say": result["date_say"], "count": len(ranked),
+                "options": [_option_view(o) for o in page],
+            })
+        count = sum(view["count"] for view in views)
+        next_offset = offset + limit if any(view["count"] > offset + limit for view in views) else None
+        payload = {"ok": True, "results": views, "count": count, "next_offset": next_offset}
+        if not any(page_options):
+            say = empty_message or (f"No more {plural} on this page." if count else
+                f"I couldn't find any {plural} for {' and '.join(r['date_say'] for r in results)}.")
+            return {**payload, "say": say, "display": say, "receipt": None}
 
         def sentence(m: Money) -> str:
-            text = f"My top pick is {by_id[top.option_id].title} at {m(top.price_paise)}."
+            parts = []
+            for view, page in zip(views, page_options):
+                shown = page[:SAY_AT_MOST_OPTIONS]
+                if not shown:
+                    parts.append(f"No {plural} on this page for {view['date_say']}.")
+                    continue
+                items = "; ".join(f"{_describe(o)} for {m(o.price_paise)}" for o in shown)
+                count = view["count"]
+                quantity = f"{count} {noun if count == 1 else plural}"
+                label = "Here are the top matches" if offset == 0 else "Here are more matches"
+                parts.append(f"For {view['date_say']} I found {quantity}. {label}: {items}.")
+            return " ".join(parts)
+
+        say, display = _both(sentence)
+        lines = [ReceiptLine(o.title, o.price_paise) for page in page_options for o in page]
+        receipt = self._issue(session_id, ReceiptKind.QUOTE, lines, say, display)
+        return self._ok(payload, say, display, receipt)
+
+    @_tool
+    def recommend(self, session_id: str, option_ids: list[str], wants: str | None = None) -> dict[str, Any]:
+        ids = self._require_option_ids(option_ids)
+        self._sweep_locked(session_id)
+        supplier = self._supplier_for(session_id)
+        options, skipped = [], []
+        for option_id in ids:
+            try:
+                options.append(supplier.get(option_id))
+            except OptionNotFound:
+                skipped.append(option_id)
+        if not options:
+            raise ToolFailure(
+                ErrorCode.NOT_FOUND, "None of those options are available. Search again for current options.",
+                skipped_option_ids=skipped,
+            )
+        ranked = self._rank_options(session_id, options, wants)
+        top = ranked[0]
+        runner_up = ranked[1] if len(ranked) > 1 else None
+
+        def why(m: Money) -> str:
+            reasons = [p.reason for p in top.parts if p.points > 0]
+            if not reasons and not top.shortfall_paise:
+                reasons.append("fits the remaining budget")
+            if runner_up and runner_up.price_paise != top.price_paise:
+                difference = runner_up.price_paise - top.price_paise
+                direction = "less" if difference > 0 else "more"
+                reasons.append(f"costs {m(abs(difference))} {direction} than {runner_up.title}")
             if top.shortfall_paise:
-                text += f" That is {m(top.shortfall_paise)} more than you have left."
-            return text
+                reasons.append(f"is {m(top.shortfall_paise)} above the remaining budget")
+            if len(reasons) < 2:
+                return next(iter(reasons), "is the only available option in this comparison")
+            return ", ".join(reasons[:-1]) + (" and " if len(reasons) == 2 else ", and ") + reasons[-1]
+
+        def sentence(m: Money) -> str:
+            note = " I skipped unavailable options." if skipped else ""
+            return f"My top pick is {top.title} at {m(top.price_paise)} because it {why(m)}.{note}"
 
         say, display = _both(sentence)
         lines = [ReceiptLine(option.title, option.price_paise) for option in options]
@@ -528,9 +594,10 @@ class BookingService:
             reasons = [part.reason for part in ranked_option.parts] + [ranked_option.label]
             lines.extend(self._amount_lines(f"{ranked_option.title}: price comparison", reasons))
         receipt = self._issue(session_id, ReceiptKind.QUOTE, lines, say, display)
-        return self._ok(
-            {"ranked": [r.to_dict() for r in ranked], "top_option_id": top.option_id}, say, display, receipt
-        )
+        return self._ok({
+            "ranked": [r.to_dict() for r in ranked], "top_option_id": top.option_id,
+            "why": _capitalise(why(fmt_inr)) + ".", "skipped_option_ids": skipped,
+        }, say, display, receipt)
 
     @staticmethod
     def _amount_lines(label: str, texts: Sequence[str]) -> list[ReceiptLine]:
@@ -571,6 +638,11 @@ class BookingService:
     ) -> dict[str, Any]:
         if budget_inr is None and home_city is None and preferences is None:
             raise ValueError("give at least one of budget_inr, home_city or preferences")
+        if home_city is not None and not is_known_city(home_city):
+            raise ValueError(f"I couldn't recognize {home_city!r} as a home city. Give a city name or airport code.")
+        allowed = {PreferenceKey.SEAT, PreferenceKey.MEAL, PreferenceKey.NO_RED_EYE, PreferenceKey.LOYALTY}
+        ignored = sorted(set(preferences or {}) - allowed)
+        preferences = {key: value for key, value in (preferences or {}).items() if key in allowed}
         with self._lock:
             new_budget = None if budget_inr is None else self._validated_budget(budget_inr)
             if new_budget is not None:
@@ -594,11 +666,14 @@ class BookingService:
                     parts.append(f"Your home city is {profile.home_city}.")
                 if preferences:
                     parts.append("I've saved your preferences.")
+                if ignored:
+                    parts.append("I skipped unsupported preference keys.")
                 return " ".join(parts)
 
             say, display = _both(sentence)
             receipt = self._issue(session_id, ReceiptKind.QUOTE, [ReceiptLine("budget", budget)], say, display)
-            payload = {"home_city": profile.home_city, "preferences": dict(profile.preferences), "budget_paise": budget}
+            payload = {"home_city": profile.home_city, "preferences": dict(profile.preferences), "budget_paise": budget,
+                       "ignored_preference_keys": ignored}
             return self._ok(payload, say, display, receipt)
 
     # =====================================================================================
@@ -622,15 +697,12 @@ class BookingService:
     def _create_hold(
         self, session_id: str, options: list[Option], idempotency_key: str | None, remember: Remember | None = None
     ) -> dict[str, Any]:
-        """Hold the money and sign the quote. `remember` runs inside the same transaction.
-
-        A new hold replaces any waiting hold on the same options, so changing your mind never
-        leaves the first quote's money locked until it expires.
-        """
+        """Hold the money and sign the quote. `remember` runs inside the same transaction."""
         self._refuse_already_booked(session_id, options)
         total = sum(option.price_paise for option in options)
         added = [self._itinerary_for_option(option, NEW_BOOKING_PLACEHOLDER + option.id) for option in options]
         violations = self._new_violations(session_id, added=added)
+        self._refuse_outside_trip_activities(violations)
         unresolved = [v for v in violations if v.resolution is None]
         if unresolved:
             say = f"I can't hold that. {unresolved[0].say}"
@@ -640,10 +712,18 @@ class BookingService:
         token = new_token()
         now = self.clock.now()
         expires_at = to_iso(now + timedelta(minutes=self.settings.hold_minutes))
-        confirm_phrase = "Say yes to book it, or no to leave it."
+        items_to_confirm = ", ".join(option.title for option in options)
+        confirm_phrase = f"Say yes to book {items_to_confirm}, or no to leave it."
         try:
             with transaction(self._conn):
-                self._void_waiting_holds_on(session_id, {option.id for option in options})
+                if self._conn.execute(
+                    "SELECT 1 FROM holds WHERE session_id = ? AND status = ?",
+                    (session_id, Status.ACTIVE),
+                ).fetchone():
+                    raise ToolFailure(
+                        ErrorCode.BAD_INPUT,
+                        "A booking hold is already waiting. Confirm or decline that hold before starting another.",
+                    )
                 for option in options:
                     self.ledger.hold(session_id, self._hold_ref(hold_id, option.id), option.price_paise)
                 self._conn.execute(
@@ -707,6 +787,13 @@ class BookingService:
             )
             options = [Option.from_dict(entry) for entry in json.loads(row["quote_json"])]
             self._void_hold_if_already_booked(session_id, row, options)
+            added = [self._itinerary_for_option(option, NEW_BOOKING_PLACEHOLDER + option.id) for option in options]
+            try:
+                self._refuse_outside_trip_activities(self._new_violations(session_id, added=added))
+            except ToolFailure:
+                with transaction(self._conn):
+                    self._close_hold(session_id, row, Status.VOIDED)
+                raise
             changed = self._price_changes(session_id, options)
             if changed:
                 return self._requote(session_id, row, options, changed)
@@ -956,7 +1043,9 @@ class BookingService:
         return self._new_violations(session_id, removed_ids=[booking.id], added=added)
 
     def _refuse_unresolvable_knock_ons(self, session_id: str, plan: _Plan) -> None:
-        unresolved = [v for v in self._plan_violations(session_id, plan) if v.resolution is None]
+        violations = self._plan_violations(session_id, plan)
+        self._refuse_outside_trip_activities(violations)
+        unresolved = [v for v in violations if v.resolution is None]
         if unresolved:
             raise ToolFailure(
                 ErrorCode.RULE_VIOLATION,
@@ -1769,6 +1858,18 @@ class BookingService:
             check_itinerary(current), check_itinerary(current, removed_ids=removed_ids, added=added)
         )
 
+    @staticmethod
+    def _refuse_outside_trip_activities(violations: list[Violation]) -> None:
+        for violation in violations:
+            if violation.rule == Rule.ACTIVITY_INSIDE_STAY and any(
+                booking_id.startswith(NEW_BOOKING_PLACEHOLDER) for booking_id in violation.booking_ids
+            ):
+                raise ToolFailure(
+                    ErrorCode.RULE_VIOLATION,
+                    f"I can't reserve that activity. {violation.message} Choose a time within your trip.",
+                    violations=[_violation_view(replace(violation, say=violation.message, resolution=None))],
+                )
+
     # ---- holds and changes ----
 
     def _load_hold(self, session_id: str, hold_id: str) -> sqlite3.Row:
@@ -1860,13 +1961,6 @@ class BookingService:
         ).fetchall():
             self._close_change(session_id, row, Status.VOIDED)
 
-    def _void_waiting_holds_on(self, session_id: str, option_ids: set[str]) -> None:
-        for row in self._conn.execute(
-            "SELECT * FROM holds WHERE session_id = ? AND status = ?", (session_id, Status.ACTIVE)
-        ).fetchall():
-            if option_ids & set(json.loads(row["option_ids_json"])):
-                self._close_hold(session_id, row, Status.VOIDED)
-
     def _void_waiting_changes_on(self, session_id: str, booking_id: str) -> None:
         for row in self._conn.execute(
             "SELECT * FROM changes WHERE session_id = ? AND status = ? AND booking_id = ?",
@@ -1895,6 +1989,8 @@ class BookingService:
 
     def _validated_budget(self, budget_inr: object) -> int:
         paise = rupees(budget_inr)
+        if paise < 0:
+            raise ValueError("Your trip budget must be zero rupees or more.")
         if paise > MAX_BUDGET_PAISE:
             raise ValueError(f"a budget above {fmt_inr(MAX_BUDGET_PAISE)} is not a trip budget")
         return paise

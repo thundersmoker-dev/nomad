@@ -4,13 +4,35 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from zoneinfo import ZoneInfo
+
+import airportsdata
 
 from nomad_mcp.suppliers.base import UnknownPlace
 
 DATA_DIR = Path(__file__).parent / "data"
 _IATA_LENGTH = 3
+
+
+@lru_cache(maxsize=1)
+def _home_city_index() -> frozenset[str]:
+    airports = airportsdata.load("IATA")
+    return frozenset(
+        " ".join(value.lower().split())
+        for code, entry in airports.items()
+        for value in (code, entry.get("city", ""))
+        if value
+    )
+
+
+def is_known_city(text: str) -> bool:
+    try:
+        Places().city(text)
+        return True
+    except UnknownPlace:
+        return isinstance(text, str) and " ".join(text.lower().split()) in _home_city_index()
 
 
 @dataclass(frozen=True)

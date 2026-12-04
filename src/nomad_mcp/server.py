@@ -140,29 +140,36 @@ def build_server(service: BookingService) -> MCPServer:
         ctx: Context,
         time_of_day: str = TimeOfDay.ANY,
         return_date: str | None = None,
+        wants: str | None = None,
+        offset: int = 0,
+        limit: int = 5,
     ) -> dict[str, Any]:
-        """Search direct flights. Dates are YYYY-MM-DD, today, tomorrow or a weekday name. With return_date the reverse leg is searched too."""
+        """Search ranked direct flights, optionally with a return leg. Pass traveller wants, e.g. "cheap, not too early". Use next_offset to page each leg."""
         return await gateway.call(
             ctx, service.search_flights, origin=origin, destination=destination, date=date,
-            time_of_day=time_of_day, return_date=return_date,
+            time_of_day=time_of_day, return_date=return_date, wants=wants, offset=offset, limit=limit,
         )  # fmt: skip
 
     @mcp.tool()
     async def search_stays(
-        city: str, check_in: str, check_out: str, ctx: Context, beach_facing: bool | None = None
+        city: str, check_in: str, check_out: str, ctx: Context, beach_facing: bool | None = None,
+        wants: str | None = None, offset: int = 0, limit: int = 5,
     ) -> dict[str, Any]:
-        """Search hotels for a stay of 1 to 30 nights; the price is for the whole stay."""
+        """Search ranked hotels for 1 to 30 nights. Price is for the whole stay. Use next_offset for more results."""
         return await gateway.call(
-            ctx, service.search_stays, city=city, check_in=check_in, check_out=check_out, beach_facing=beach_facing
+            ctx, service.search_stays, city=city, check_in=check_in, check_out=check_out,
+            beach_facing=beach_facing, wants=wants, offset=offset, limit=limit,
         )
 
     @mcp.tool()
     async def search_activities(
-        city: str, date_from: str, date_to: str, ctx: Context, query: str | None = None
+        city: str, date_from: str, date_to: str, ctx: Context, query: str | None = None,
+        wants: str | None = None, offset: int = 0, limit: int = 5,
     ) -> dict[str, Any]:
-        """Search activities in a city between two dates, optionally filtered by a word such as 'water'."""
+        """Search ranked activities, optionally filtered by a tag such as 'water'. Pass wants such as 'family friendly'. Use next_offset for more."""
         return await gateway.call(
-            ctx, service.search_activities, city=city, date_from=date_from, date_to=date_to, query=query
+            ctx, service.search_activities, city=city, date_from=date_from, date_to=date_to,
+            query=query, wants=wants, offset=offset, limit=limit,
         )
 
     @mcp.tool()

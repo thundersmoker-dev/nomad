@@ -7,6 +7,7 @@ passes the session's spendable paise. Ranking puts options the traveller can aff
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -44,6 +45,7 @@ class Candidate:
     price_paise: int
     start: datetime  # aware, in the location's local zone
     attrs: Mapping[str, Any] = field(default_factory=dict)
+    end: datetime | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.option_id, str) or not self.option_id:
@@ -66,6 +68,10 @@ class RecommendProfile:
 class Wants:
     time_of_day: str = ANY_TIME
     beach_facing: bool = False
+    low_price: bool = False
+    avoid_early: bool = False
+    family_friendly: bool = False
+    arrival_before_minute: int | None = None
 
 
 @dataclass(frozen=True)
@@ -104,8 +110,21 @@ def parse_wants(text: str | None) -> Wants:
     if text is None:
         return Wants()
     lowered = text.lower()
-    time_of_day = next((name for name in _TIME_OF_DAY_HOURS if name in lowered), ANY_TIME)
-    return Wants(time_of_day=time_of_day, beach_facing="beach" in lowered)
+    arrival = re.search(r"\b(?:arriv\w*|land\w*)\s+before\s+(\d{1,2})(?::([0-5]\d))?\s*([ap])\.?m\b", lowered)
+    cutoff = None
+    if arrival and 1 <= int(arrival[1]) <= 12:
+        hour = int(arrival[1]) % 12 + (12 if arrival[3] == "p" else 0)
+        cutoff = hour * 60 + int(arrival[2] or 0)
+    departure_text = lowered[:arrival.start()] + lowered[arrival.end():] if arrival else lowered
+    time_of_day = next((name for name in _TIME_OF_DAY_HOURS if re.search(rf"\b{name}\b", departure_text)), ANY_TIME)
+    return Wants(
+        time_of_day=time_of_day,
+        beach_facing="beach" in lowered,
+        low_price=bool(re.search(r"\b(cheap\w*|budget|affordable|low[ -](?:cost|price)|inexpensive)\b", lowered)),
+        avoid_early=bool(re.search(r"\b(?:not too early|not early|avoid early|no early|late morning)\b", lowered)),
+        family_friendly=bool(re.search(r"\b(?:family|kid[s]? friendly|child friendly)\b", lowered)),
+        arrival_before_minute=cutoff,
+    )
 
 
 def is_red_eye(start: datetime) -> bool:
@@ -130,7 +149,7 @@ def recommend(
         raise ValueError(f"unknown time_of_day {wants.time_of_day!r}")
 
     scored = [
-        (candidate, _score_parts(candidate, wants, profile)) for candidate in candidates
+        (candidate, _score_parts(candidate, wants, profile, spendable_paise)) for candidate in candidates
     ]
     ordered = sorted(
         scored,
@@ -147,7 +166,9 @@ def recommend(
     ]
 
 
-def _score_parts(candidate: Candidate, wants: Wants, profile: RecommendProfile) -> list[ScorePart]:
+def _score_parts(
+    candidate: Candidate, wants: Wants, profile: RecommendProfile, spendable_paise: int
+) -> list[ScorePart]:
     parts = []
     is_flight = candidate.kind == OptionKind.FLIGHT
     if is_flight or candidate.kind == OptionKind.ACTIVITY:
@@ -159,6 +180,24 @@ def _score_parts(candidate: Candidate, wants: Wants, profile: RecommendProfile) 
         parts.append(ScorePart(POINTS_LOYALTY, f"you have a {candidate.attrs[Attr.AIRLINE]} loyalty number"))
     if wants.beach_facing and candidate.attrs.get(Attr.BEACH_FACING):
         parts.append(ScorePart(POINTS_BEACH_FACING, "beach-facing, as you asked"))
+    if wants.avoid_early and (is_flight or candidate.kind == OptionKind.ACTIVITY):
+        if 8 <= candidate.start.hour < 22:
+            parts.append(ScorePart(30, "starts at 8 am or later"))
+    if wants.family_friendly and (
+        candidate.attrs.get("family_friendly") is True or "family" in candidate.attrs.get("tags", ())
+    ):
+        parts.append(ScorePart(35, "is listed as family-friendly"))
+    cutoff = wants.arrival_before_minute
+    if is_flight and cutoff is not None and candidate.end is not None:
+        if candidate.end.hour * 60 + candidate.end.minute < cutoff:
+            hour, minute = divmod(cutoff, 60)
+            clock = f"{hour % 12 or 12}:{minute:02d}" if minute else str(hour % 12 or 12)
+            parts.append(ScorePart(35, f"lands before {clock} {'am' if hour < 12 else 'pm'} local time"))
+    if spendable_paise > 0 and candidate.price_paise <= spendable_paise:
+        share = candidate.price_paise * 100 // spendable_paise
+        weight = 60 if wants.low_price else 10
+        points = (spendable_paise - candidate.price_paise) * weight // spendable_paise
+        parts.append(ScorePart(points, f"uses about {share}% of your remaining budget"))
     return parts
 
 
