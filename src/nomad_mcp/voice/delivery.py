@@ -28,10 +28,18 @@ logger = logging.getLogger(__name__)
 EMAIL_PATTERN = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
 APPROVAL_PHRASES = {
     "the itinerary looks good", "im happy with the itinerary", "i am happy with the itinerary",
-    "im happy with this itinerary", "everything looks good",
+    "im happy with this itinerary", "everything looks good", "yes", "yes yes", "yes please",
+    "yeah", "yep", "looks good", "looks good to me", "yes looks good", "yeah looks good",
+    "haan", "haan looks good", "all good",
 }
 SEND_PHRASES = {"send my itinerary", "please send my itinerary", "yes send my itinerary"}
-PROMPT = "Great. I'll email your itinerary and booking confirmations to the address you entered. Say ‘send my itinerary’ when you're ready."
+STATUS_PHRASE = re.compile(
+    r"\b(?:is|was|did|has|have)\b.*\b(?:email|itinerary)\b.*\b(?:sent|send|emailed|delivered)\b"
+    r"|\b(?:did|have)\b.*\b(?:send|email)\b.*\b(?:email|itinerary|it)\b"
+    r"|\b(?:email|itinerary)\b.*\b(?:sent|delivered)\b",
+    re.IGNORECASE,
+)
+PROMPT = "Itinerary approved. To email the itinerary and booking confirmations to the address entered for this session, say “send my itinerary.”"
 
 BOOKING_LABELS = {"flight": "Flight", "stay": "Stay", "activity": "Activity"}
 FLIGHT_ART = Path(__file__).with_name("static") / "email-flight.png"
@@ -238,6 +246,7 @@ class ItineraryDelivery:
 
     async def respond(self, transcript: str, snapshot: Callable[[], list[dict[str, Any]]]) -> str | None:
         phrase = normalise(transcript)
+        asking_status = bool(STATUS_PHRASE.search(phrase))
         request = phrase in SEND_PHRASES or bool(re.search(
             r"(?:^| )(?:can you |please )?(?:send (?:me |my |the )?(?:this |the |my )?(?:mail|email|itinerary)|email (?:me|my itinerary))(?: on email| by email| please)?$", phrase
         ))
@@ -246,6 +255,13 @@ class ItineraryDelivery:
         async with self.lock:
             pending, self.requested = self.requested, None
             affirmative = pending is not None and phrase in {"yes", "yes yes", "yes please", "yes send it", "haan"}
+            if asking_status:
+                itinerary = snapshot()
+                if itinerary and self.sent == itinerary:
+                    return "Email sent successfully to the address entered for this session."
+                if pending == itinerary and itinerary:
+                    return "Email not sent yet. Please say “yes, send my itinerary” to confirm."
+                return "Email not sent. Review the itinerary first, then say “send my itinerary” when you want it sent."
             if not (request or affirmative or phrase in APPROVAL_PHRASES):
                 return None
             itinerary = snapshot()
