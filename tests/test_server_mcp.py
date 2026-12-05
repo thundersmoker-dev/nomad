@@ -110,6 +110,10 @@ async def test_all_expected_tools_are_listed(live):
         listed = await client.list_tools()
     assert {tool.name for tool in listed.tools} == TOOLS
     assert len(listed.tools) == len(TOOLS)
+    for tool in listed.tools:
+        assert tool.description, tool.name
+        for name, schema in tool.input_schema.get("properties", {}).items():
+            assert schema.get("description"), (tool.name, name)
 
 
 async def test_a_tool_that_takes_money_requires_a_confirmation_argument(live):
