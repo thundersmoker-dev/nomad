@@ -68,6 +68,8 @@ class RecommendProfile:
 class Wants:
     time_of_day: str = ANY_TIME
     beach_facing: bool = False
+    avoid_overnight: bool = False
+    short_connections: bool = False
     low_price: bool = False
     avoid_early: bool = False
     family_friendly: bool = False
@@ -120,6 +122,8 @@ def parse_wants(text: str | None) -> Wants:
     return Wants(
         time_of_day=time_of_day,
         beach_facing="beach" in lowered,
+        avoid_overnight="overnight" in lowered and any(w in lowered for w in ("avoid", "no ", "without", "skip")),
+        short_connections=any(w in lowered for w in ("short layover", "shorter layover", "short connection", "shortest layover", "short stopover")),
         low_price=bool(re.search(r"\b(cheap\w*|budget|affordable|low[ -](?:cost|price)|inexpensive)\b", lowered)),
         avoid_early=bool(re.search(r"\b(?:not too early|not early|avoid early|no early|late morning)\b", lowered)),
         family_friendly=bool(re.search(r"\b(?:family|kid[s]? friendly|child friendly)\b", lowered)),
@@ -183,6 +187,13 @@ def _score_parts(
     if wants.avoid_early and (is_flight or candidate.kind == OptionKind.ACTIVITY):
         if 8 <= candidate.start.hour < 22:
             parts.append(ScorePart(30, "starts at 8 am or later"))
+    if is_flight and "layovers" in candidate.attrs:
+        stops = candidate.attrs["layovers"]
+        if wants.avoid_overnight and not any(s["overnight"] for s in stops):
+            parts.append(ScorePart(50, "avoids an overnight connection"))
+        if wants.short_connections:
+            wait = sum(s["minutes"] for s in stops)
+            parts.append(ScorePart(max(0, 50 - wait // 10), f"has {wait} minutes of connection time"))
     if wants.family_friendly and (
         candidate.attrs.get("family_friendly") is True or "family" in candidate.attrs.get("tags", ())
     ):

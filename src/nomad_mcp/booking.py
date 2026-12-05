@@ -295,6 +295,7 @@ class _BookingRecord:
                 "destination_city": self.option.attrs.get(Attr.DESTINATION_CITY),
             } if self.option.kind == OptionKind.FLIGHT else {}),
             "when": f"{say_date(self.option.start)} at {say_time(self.option.start)}",
+            "connection_summary": self.option.attrs.get("connection_summary"),
             "pnr": self.pnr,
             "nights": list(self.nights),
         }
@@ -570,6 +571,8 @@ class BookingService:
         top = ranked[0]
         runner_up = ranked[1] if len(ranked) > 1 else None
 
+        by_id = {option.id: option for option in options}
+
         def why(m: Money) -> str:
             reasons = [p.reason for p in top.parts if p.points > 0]
             if not reasons and not top.shortfall_paise:
@@ -578,6 +581,12 @@ class BookingService:
                 difference = runner_up.price_paise - top.price_paise
                 direction = "less" if difference > 0 else "more"
                 reasons.append(f"costs {m(abs(difference))} {direction} than {runner_up.title}")
+            if runner_up:
+                first, other = by_id[top.option_id], by_id[runner_up.option_id]
+                if "layovers" in first.attrs and "layovers" in other.attrs:
+                    saved = other.attrs[Attr.DURATION_MIN] - first.attrs[Attr.DURATION_MIN]
+                    if saved:
+                        reasons.append(f"takes {abs(saved)} minutes {'less' if saved > 0 else 'more'} overall")
             if top.shortfall_paise:
                 reasons.append(f"is {m(top.shortfall_paise)} above the remaining budget")
             if len(reasons) < 2:
@@ -2026,6 +2035,7 @@ class BookingService:
                     "price_paise": b.amount_paise,
                     "start": b.option.start.isoformat(),
                     "airline": b.option.attrs.get(Attr.AIRLINE),
+                    "connection_summary": b.option.attrs.get("connection_summary"),
                     "airline_logo": b.option.attrs.get(Attr.AIRLINE_LOGO),
                     "flight_no": b.option.attrs.get(Attr.FLIGHT_NO),
                     "duration_min": b.option.attrs.get(Attr.DURATION_MIN),

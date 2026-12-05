@@ -55,13 +55,13 @@ def search(supplier, **query):
     return supplier.search(OptionKind.FLIGHT, origin="Bangalore", destination="Goa", date=DAY, **query)
 
 
-def test_search_asks_google_flights_for_one_way_nonstop_rupee_fares_from_india():
+def test_search_asks_google_flights_for_one_way_all_stop_rupee_fares_from_india():
     supplier, fake, _ = make()
 
     search(supplier)
 
     params = fake.requests[0].url.params
-    assert params["engine"] == "google_flights" and params["type"] == "2" and params["stops"] == "1"
+    assert params["engine"] == "google_flights" and params["type"] == "2" and params["stops"] == "0"
     assert (params["departure_id"], params["arrival_id"], params["outbound_date"]) == ("BLR", "GOI", "2026-12-04")
     assert (params["currency"], params["gl"]) == ("INR", "in")
 
@@ -135,11 +135,14 @@ def test_real_indian_flights_become_options_in_local_time_and_paise():
     assert {option.attrs[Attr.AIRLINE] for option in options} >= {"IndiGo", "Air India Express"}
 
 
-def test_a_connection_through_another_city_is_left_out():
+def test_connected_fare_keeps_the_full_route_and_survives_lookup():
     supplier, _, _ = make()
 
     assert all(option.attrs[Attr.DESTINATION] == "GOI" and option.attrs[Attr.ORIGIN] == "BLR" for option in search(supplier))
-    assert len(search(supplier)) == 10  # the fixture has 11 offers; one stops in Chennai
+    connecting, = [o for o in search(supplier) if o.attrs["layovers"]]
+    stop, = connecting.attrs["layovers"]
+    assert stop["airport"] == "MAA" and stop["minutes"] == 60
+    assert "via" in connecting.title and supplier.get(connecting.id).id == connecting.id
 
 
 def test_options_come_in_departure_order_and_filter_by_time_of_day():
@@ -250,5 +253,18 @@ def test_an_offer_without_a_price_is_skipped_and_logged_plainly(caplog):
 
     options = search(supplier)
 
-    assert IX_1386 not in {option.id for option in options} and len(options) == 9
+    assert IX_1386 not in {option.id for option in options} and len(options) == 10
     assert "has no price" in caplog.text
+
+def test_short_connection_filtered_but_overnight_retained():
+    fake = FakeSerpApi()
+    offer = next(o for o in fake.body["best_flights"] + fake.body["other_flights"] if len(o["flights"]) == 2)
+    supplier, _, _ = make(fake)
+    departure = offer["flights"][1]["departure_airport"]
+    departure["time"] = "2026-12-04 18:54"
+    assert supplier._offer_to_option_or_none(offer) is None
+    departure["time"] = "2026-12-05 08:00"
+    offer["flights"][1]["arrival_airport"]["time"] = "2026-12-05 09:30"
+    option = supplier._offer_to_option(offer)
+    assert option.attrs["layovers"][0]["overnight"]
+    assert option.attrs["layovers"][0]["minutes"] == 845

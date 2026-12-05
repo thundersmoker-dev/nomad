@@ -28,7 +28,7 @@ from nomad_mcp.receipts import Receipt, verify_signature
 
 TOOLS = {
     "search_flights", "search_stays", "search_activities", "recommend", "get_profile", "update_profile",
-    "get_itinerary", "hold", "commit", "propose_change", "apply_change", "reconcile",
+    "get_itinerary", "hold", "commit", "propose_change", "apply_change", "reconcile", "get_travel_guidance",
 }  # fmt: skip
 STARTUP_TIMEOUT_SECONDS = 10
 SHUTDOWN_TIMEOUT_SECONDS = 5
@@ -104,12 +104,12 @@ def new_sandbox(live: Live, budget: int = 50_000) -> tuple[str, str]:
 # ---- the surface -----------------------------------------------------------------------
 
 
-async def test_exactly_the_twelve_tools_are_listed(live):
+async def test_all_expected_tools_are_listed(live):
     session_id, token = new_sandbox(live)
     async with connect(live, bearer=token) as client:
         listed = await client.list_tools()
     assert {tool.name for tool in listed.tools} == TOOLS
-    assert len(listed.tools) == 12
+    assert len(listed.tools) == len(TOOLS)
 
 
 async def test_a_tool_that_takes_money_requires_a_confirmation_argument(live):

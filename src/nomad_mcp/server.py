@@ -17,6 +17,7 @@ from mcp.shared.exceptions import MCPError
 from pydantic import BaseModel, Field
 
 from nomad_mcp.booking import BookingService, SubjectKind, ToolFailure
+from nomad_mcp.travel_guidance import travel_guidance
 from nomad_mcp.constants import ErrorCode, UtteranceSource
 from nomad_mcp.sessions import SessionError
 from nomad_mcp.suppliers.base import TimeOfDay
@@ -144,7 +145,7 @@ def build_server(service: BookingService) -> MCPServer:
         offset: int = 0,
         limit: int = 5,
     ) -> dict[str, Any]:
-        """Search ranked direct flights, optionally with a return leg. Pass traveller wants, e.g. "cheap, not too early". Use next_offset to page each leg."""
+        """Search ranked flights and compare available connections, optionally with a return leg. Pass traveller wants, e.g. "cheap, not too early". Use next_offset to page each leg."""
         return await gateway.call(
             ctx, service.search_flights, origin=origin, destination=destination, date=date,
             time_of_day=time_of_day, return_date=return_date, wants=wants, offset=offset, limit=limit,
@@ -242,5 +243,15 @@ def build_server(service: BookingService) -> MCPServer:
     async def reconcile(ctx: Context) -> dict[str, Any]:
         """The closing statement: the six balances, their sum against the budget, and each booking's money."""
         return await gateway.call(ctx, service.reconcile)
+
+    @mcp.tool()
+    async def get_travel_guidance(
+        destination_airport: str, arrival_date: str, passport_country: str | None = None,
+        transit_airports: list[str] | None = None,
+    ) -> dict[str, Any]:
+        """Get historical arrival-month weather and visa verification guidance. Use IATA airport codes and YYYY-MM-DD. Never infer passport country."""
+        return await anyio.to_thread.run_sync(
+            functools.partial(travel_guidance, destination_airport, arrival_date, passport_country, transit_airports)
+        )
 
     return mcp

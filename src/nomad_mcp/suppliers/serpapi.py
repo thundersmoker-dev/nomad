@@ -4,13 +4,13 @@ Google Flights only shows fares: it cannot hold, book or cancel. So a "booking" 
 flight against a fresh search and records a local reference, and cancellations use assumed fees
 (labelled on every option), because Google Flights publishes no fare rules.
 
-Only nonstop flights are kept, for the same reason as Duffel: the itinerary models every leg as its
-own flight. The free plan allows about 250 searches a month, so each route and day is fetched once
+Each through fare is one bookable option, with its connections recorded separately. The free plan allows about 250 searches a month, so each route and day is fetched once
 per CACHE_SECONDS and every reprice inside that window reuses it.
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import time
 import uuid
@@ -25,6 +25,7 @@ import airportsdata
 import httpx
 
 from nomad_mcp.constants import OptionKind
+from nomad_mcp.itinerary import DOMESTIC_MIN_CONNECTION, INTERNATIONAL_MIN_CONNECTION
 from nomad_mcp.money import rupees
 from nomad_mcp.suppliers.base import (
     SERPAPI_LABEL,
@@ -62,8 +63,8 @@ BOOKING_REF_PREFIX = "serpapi-sim-"
 NO_RESULTS_PREFIX = "Google Flights hasn't returned any results"
 
 ONE_WAY = "2"
-NONSTOP_ONLY = "1"
-QUERY_DEFAULTS = {"engine": "google_flights", "type": ONE_WAY, "stops": NONSTOP_ONLY, "currency": "INR", "gl": "in", "hl": "en"}
+ALL_STOPS = "0"
+QUERY_DEFAULTS = {"engine": "google_flights", "type": ONE_WAY, "stops": ALL_STOPS, "currency": "INR", "gl": "in", "hl": "en"}
 AIRPORT_LOOKUP_PARAMS = {"engine": "google_flights_autocomplete", "gl": "in", "hl": "en"}
 
 
@@ -255,22 +256,50 @@ class SerpApiSupplier:
 
     def _offer_to_option(self, offer: dict[str, Any]) -> Option:
         legs = offer["flights"]
-        if len(legs) != 1:
-            raise SupplierError(f"offer has {len(legs)} legs, not a nonstop flight")
+        if not legs:
+            raise SupplierError("empty flight offer")
         if offer.get("price") is None:
             raise SupplierError("offer has no price (Google Flights shows it as unavailable)")
         leg = legs[0]
         origin, origin_city = self._airport_details(leg["departure_airport"]["id"])
-        destination, destination_city = self._airport_details(leg["arrival_airport"]["id"])
+        destination, destination_city = self._airport_details(legs[-1]["arrival_airport"]["id"])
         start = _local(leg["departure_airport"]["time"], origin.zone)
-        end = _local(leg["arrival_airport"]["time"], destination.zone)
+        end = _local(legs[-1]["arrival_airport"]["time"], destination.zone)
+        stops = []
+        identity = []
+        previous = None
+        for segment in legs:
+            dep, _ = self._airport_details(segment["departure_airport"]["id"])
+            arr, _ = self._airport_details(segment["arrival_airport"]["id"])
+            leave = _local(segment["departure_airport"]["time"], dep.zone)
+            land = _local(segment["arrival_airport"]["time"], arr.zone)
+            if land.timestamp() <= leave.timestamp():
+                raise ValueError("invalid flight times")
+            identity.append((dep.code, arr.code, leave.isoformat(), land.isoformat(), segment["flight_number"]))
+            if previous:
+                airport, arrival, international = previous
+                minutes = int((leave.timestamp() - arrival.timestamp()) // 60)
+                minimum = INTERNATIONAL_MIN_CONNECTION if international or dep.country != arr.country or airport.country != dep.country else DOMESTIC_MIN_CONNECTION
+                if timedelta(minutes=minutes) < minimum:
+                    raise ValueError("invalid connection times")
+                stops.append({"airport": airport.code, "departure_airport": dep.code, "minutes": minutes,
+                              "arrival": arrival.isoformat(), "departure": leave.isoformat(),
+                              "overnight": leave.astimezone(airport.zone).date() > arrival.date()})
+            previous = arr, land, dep.country != arr.country
+        connection = ", ".join(
+            f"{s['minutes'] // 60}h {s['minutes'] % 60}m in {s['airport']}"
+            + (f" (transfer to {s['departure_airport']})" if s["airport"] != s["departure_airport"] else "")
+            + (" overnight" if s["overnight"] else "") for s in stops
+        )
         price = rupees(int(offer["price"]))
         flight_no = leg["flight_number"]
         return Option(
-            id=_option_id(origin.code, destination.code, start, flight_no),
+            id=_option_id(origin.code, destination.code, start, flight_no) + (
+                "-" + hashlib.sha256(repr(identity).encode()).hexdigest()[:20] if stops else ""
+            ),
             kind=OptionKind.FLIGHT,
             supplier=self.label,
-            title=f"{leg['airline']} {flight_no} {origin.code} to {destination.code}",
+            title=f"{leg['airline']} {flight_no} {origin.code} to {destination.code}" + (f" via {connection}" if stops else ""),
             city=destination_city,
             start=start,
             end=end,
@@ -285,7 +314,9 @@ class SerpApiSupplier:
                 Attr.DESTINATION: destination.code,
                 Attr.ORIGIN_CITY: origin_city,
                 Attr.DESTINATION_CITY: destination_city,
-                Attr.DURATION_MIN: int((end - start) / timedelta(minutes=1)),
+                Attr.DURATION_MIN: int((end.timestamp() - start.timestamp()) // 60),
+                "layovers": stops, "connection_summary": connection or "Nonstop",
+                "destination_country": destination.country,
                 Attr.RED_EYE: is_red_eye(start),
                 Attr.INTERNATIONAL: origin.country != destination.country,
                 SerpApiAttr.FEE_NOTE: FEE_NOTE,

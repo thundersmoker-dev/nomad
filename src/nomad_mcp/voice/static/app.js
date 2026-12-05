@@ -278,7 +278,7 @@ function itineraryFlight(booking) {
   card.appendChild(route);
   const duration = Number.isFinite(booking.duration_min)
     ? [Math.floor(booking.duration_min / 60) + "h", booking.duration_min % 60 + "m"].join(" ") : "";
-  const details = [duration, booking.travel_class, booking.aircraft].filter(Boolean).join(" · ");
+  const details = [duration, booking.connection_summary, booking.travel_class, booking.aircraft].filter(Boolean).join(" · ");
   if (details) card.appendChild(node("span", "meta", details));
   if (booking.reference) card.appendChild(node("span", "ticket-reference", booking.reference_label + " · " + booking.reference));
   card.appendChild(node("span", "ticket-notice", "Test booking"));

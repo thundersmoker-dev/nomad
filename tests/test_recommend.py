@@ -142,3 +142,14 @@ def test_bad_inputs_fail_loudly():
         Candidate("x", OptionKind.FLIGHT, "x", 1, datetime(2026, 12, 4, 7))
     with pytest.raises(ValueError):
         Candidate("x", OptionKind.FLIGHT, "x", -1, datetime(2026, 12, 4, 7, tzinfo=IST))
+
+def test_avoid_overnight_prefers_the_affordable_daytime_connection():
+    from dataclasses import replace
+
+    night = replace(flight("night", 10, 500_000), attrs={"layovers": [{"minutes": 460, "overnight": True}]})
+    day = replace(flight("day", 9, 720_000), attrs={"layovers": [{"minutes": 100, "overnight": False}]})
+    wants = parse_wants("avoid an overnight layover")
+    result = recommend([night, day], spendable_paise=1_000_000, wants=wants)
+    assert result[0].option_id == "day"
+    assert any("overnight" in p.reason for p in result[0].parts)
+    assert recommend([night, day], spendable_paise=600_000, wants=wants)[0].option_id == "night"
