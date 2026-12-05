@@ -241,6 +241,18 @@ class GmailSender:
             smtp.close()
 
 
+def configured_email_sender(settings: Any) -> ItinerarySender | None:
+    key = getattr(settings, "brevo_api_key", None)
+    address = getattr(settings, "brevo_sender_email", None)
+    if key and address:
+        return BrevoSender(key, address)
+    user = getattr(settings, "gmail_user", None)
+    password = getattr(settings, "gmail_app_password", None)
+    if user and password:
+        return GmailSender(user, password.replace(" ", ""))
+    return None
+
+
 @dataclass
 class ItineraryDelivery:
     recipient: str

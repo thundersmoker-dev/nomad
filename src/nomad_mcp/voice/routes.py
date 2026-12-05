@@ -35,7 +35,7 @@ from nomad_mcp.voice.audio import (
     send_json,
 )
 from nomad_mcp.voice.live import ActiveConnections, LiveBridge
-from nomad_mcp.voice.delivery import BrevoSender, GmailSender, ItinerarySender
+from nomad_mcp.voice.delivery import configured_email_sender
 from nomad_mcp.voice.shell import VoiceAuthError, VoiceInputError, VoiceSessionGone, VoiceShell
 
 logger = logging.getLogger(__name__)
@@ -127,15 +127,7 @@ def register_voice_routes(
 
     link = McpLink(mcp_url or f"http://{HOST_LOOPBACK}:{settings.port}{MCP_PATH}", pinned=mcp_url is not None)
     link_check_factory = http_toolbox_factory(lambda: link.url) if agent is None else None
-    gmail_user = getattr(settings, "gmail_user", None)
-    gmail_password = getattr(settings, "gmail_app_password", None)
-    brevo_key = getattr(settings, "brevo_api_key", None)
-    brevo_email = getattr(settings, "brevo_sender_email", None)
-    email_sender: ItinerarySender | None = None
-    if brevo_key and brevo_email:
-        email_sender = BrevoSender(brevo_key, brevo_email)
-    elif gmail_user and gmail_password:
-        email_sender = GmailSender(gmail_user, gmail_password.replace(" ", ""))
+    email_sender = configured_email_sender(settings)
     flight_sources = available_flight_sources(settings)
     default_source = getattr(settings, "flights_source", FlightsSource.SIMULATED)
 

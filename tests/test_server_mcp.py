@@ -28,7 +28,7 @@ from nomad_mcp.receipts import Receipt, verify_signature
 
 TOOLS = {
     "search_flights", "search_stays", "search_activities", "recommend", "get_profile", "update_profile",
-    "get_itinerary", "hold", "commit", "propose_change", "apply_change", "reconcile", "get_travel_guidance",
+    "get_itinerary", "hold", "commit", "propose_change", "apply_change", "reconcile", "get_travel_guidance", "send_itinerary_email",
 }  # fmt: skip
 STARTUP_TIMEOUT_SECONDS = 10
 SHUTDOWN_TIMEOUT_SECONDS = 5
@@ -226,6 +226,43 @@ async def test_the_agent_cannot_confirm_for_the_traveller(live):
 
 
 # ---- elicitation -----------------------------------------------------------------------
+
+
+async def test_itinerary_email_requires_direct_approval_and_deduplicates(monkeypatch):
+    deliveries = []
+
+    class Sender:
+        def send(self, recipient, itinerary):
+            deliveries.append((recipient, itinerary))
+
+    monkeypatch.setattr("nomad_mcp.app.configured_email_sender", lambda _settings: Sender())
+    world = make_world(budget_rupees=None)
+    with serve(world) as base_url:
+        live = Live(world, base_url)
+        session_id, token = new_sandbox(live)
+        recipient = "traveller@example.com"
+        answers = iter([False, True])
+
+        def traveller(question):
+            assert recipient in question
+            assert "IndiGo" in question
+            return next(answers)
+
+        async with connect(live, bearer=token) as client:
+            held = await call(client, "hold", option_ids=[flight_out(0)], idempotency_key="email-trip")
+            world.service.sessions.record_utterance(session_id, "Yes, book it", UtteranceSource.VOICE_SHELL)
+            booked = await call(
+                client, "commit", hold_id=held["hold_id"], token=held["token"],
+                confirmation_text="Yes, book it", idempotency_key="email-trip-commit",
+            )
+            assert booked["ok"]
+            assert (await call(client, "send_itinerary_email", recipient=recipient))["error"] == ErrorCode.CONFIRMATION_REQUIRED
+        async with connect(live, bearer=token, elicit=traveller) as client:
+            refused = await call(client, "send_itinerary_email", recipient=recipient)
+            assert refused["error"] == ErrorCode.CONFIRMATION_REQUIRED and deliveries == []
+            assert (await call(client, "send_itinerary_email", recipient=recipient))["status"] == "sent"
+            assert (await call(client, "send_itinerary_email", recipient=recipient))["status"] == "already_sent"
+        assert len(deliveries) == 1 and deliveries[0][0] == recipient
 
 
 async def test_a_client_that_can_be_asked_confirms_through_elicitation(live):

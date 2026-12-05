@@ -19,6 +19,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from nomad_mcp.booking import BookingService
 from nomad_mcp.config import Settings, load_settings
 from nomad_mcp.server import build_server
+from nomad_mcp.voice.delivery import configured_email_sender
 from nomad_mcp.voice.routes import register_voice_routes
 
 logger = logging.getLogger(__name__)
@@ -74,7 +75,7 @@ def create_app(settings: Settings | None = None, service: BookingService | None 
     """Build the whole app from settings, or around an already-built service (tests do this)."""
     settings = settings or load_settings()
     service = service or BookingService.create(settings)
-    mcp = build_server(service)
+    mcp = build_server(service, email_sender=configured_email_sender(settings))
     # Why: DNS-rebinding protection guards unauthenticated localhost servers; this one is public by
     # design and every sandbox is behind its own bearer token, so a Host allow-list would only block
     # the Render / Hugging Face hostnames.
