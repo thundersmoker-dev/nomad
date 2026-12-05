@@ -30,12 +30,13 @@ APPROVAL_PHRASES = {
     "the itinerary looks good", "im happy with the itinerary", "i am happy with the itinerary",
     "im happy with this itinerary", "everything looks good", "looks good to me",
 }
-SEND_PHRASES = {"send my itinerary", "please send my itinerary", "yes send my itinerary",
-                "yes send it", "send it", "yes email it"}
-EMAIL_CONFIRMATIONS = {"yes", "yes yes", "yes please", "yeah", "yep", "haan", "looks good"}
+SEND_PHRASES = {"send my itinerary", "please send my itinerary", "send it"}
+EMAIL_CONFIRMATIONS = {"yes", "yes yes", "yes please", "yeah", "yep", "haan"}
+EXPLICIT_EMAIL_CONFIRMATION = re.compile(r"^yes\s+(?:(?:please\s+)?(?:send|email)\s+)")
 EMAIL_REQUEST = re.compile(
     r"\b(?:send|email)\s+(?:me\s+)?(?:(?:a|an|the|my|this)\s+)?(?:mail|email|itinerary)"
-    r"(?:\s+by email|\s+on email|\s+to me)?(?:\s+please)?$|\bemail me(?: please)?$"
+    r"(?:\s+(?:by|on|through|via)\s+email|\s+to\s+(?:me|(?:my|the)\s+email))?"
+    r"(?:\s+please)?$|\bemail me(?: please)?$"
 )
 EMAIL_DECLINE = re.compile(r"\b(?:no|dont|not|never|later|yet|wait|stop)\b")
 STATUS_PHRASE = re.compile(
@@ -261,12 +262,16 @@ class ItineraryDelivery:
             ):
                 return "decline"
             return None
-        if phrase in SEND_PHRASES or EMAIL_REQUEST.search(phrase):
+        request = phrase in SEND_PHRASES or EMAIL_REQUEST.search(phrase)
+        explicit_yes = EXPLICIT_EMAIL_CONFIRMATION.match(phrase)
+        if self.requested is not None and (
+            phrase in EMAIL_CONFIRMATIONS or (explicit_yes and (request or phrase.endswith(" it")))
+        ):
+            return "confirm"
+        if request or (explicit_yes and phrase.endswith(" it")):
             return "send"
         if phrase in APPROVAL_PHRASES:
             return "approve"
-        if self.requested is not None and phrase in EMAIL_CONFIRMATIONS:
-            return "send"
         return None
 
     async def respond(self, transcript: str, snapshot: Callable[[], list[dict[str, Any]]]) -> str | None:
@@ -295,7 +300,7 @@ class ItineraryDelivery:
             if intent == "approve":
                 self.approved = itinerary
                 return PROMPT
-            if pending == itinerary:
+            if intent == "confirm" and pending == itinerary:
                 self.approved = itinerary
             if self.approved != itinerary:
                 self.approved = None

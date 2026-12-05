@@ -107,3 +107,29 @@ async def test_conversational_email_request_status_and_confirmation():
     assert "sent successfully" in await delivery.respond("Is the email sent?", snapshot)
     assert "already emailed" in await delivery.respond("Please send me the email.", snapshot)
     assert sent == [("traveller@example.com", itinerary)]
+
+
+async def test_through_email_requests_prompt_once_per_turn_without_confirming():
+    sent = []
+
+    class Sender:
+        def send(self, recipient, itinerary):
+            sent.append((recipient, itinerary))
+
+    delivery = ItineraryDelivery("traveller@example.com", Sender())
+    itinerary = [{"reference": "BLR-UDR"}]
+
+    def snapshot():
+        return itinerary
+
+    assert await delivery.respond("No, it's okay. Look good.", snapshot) is None
+    for words in (
+        "Uh, can you send me the itinerary through email?",
+        "Can you send me the itinerary through email, please?",
+        "Please send me my itinerary via email.",
+    ):
+        assert "Say yes" in await delivery.respond(words, snapshot)
+        assert not sent
+    assert "not sent yet" in await delivery.respond("Is the email sent?", snapshot)
+    assert "I've emailed" in await delivery.respond("Yes, please send me the itinerary through email.", snapshot)
+    assert sent == [("traveller@example.com", itinerary)]
