@@ -154,6 +154,8 @@ class FakeGeminiClient:
         if not self.sessions:
             raise ConnectionError("no more scripted sessions")
         session = self.sessions.pop(0)
+        if isinstance(session, BaseException):
+            raise session
         self.opened.append(session)
         try:
             yield session

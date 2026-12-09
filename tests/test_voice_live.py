@@ -468,6 +468,26 @@ def test_go_away_with_a_resumption_handle_reconnects_with_that_handle(make_live)
     assert live.session.closed
 
 
+@pytest.mark.parametrize("expires_during_connect", [False, True])
+def test_expired_resumption_handle_reconnects_fresh_and_restores_context(make_live, expires_during_connect):
+    expired = RuntimeError("1008 policy violation: BidiGenerateContent session not found or expired")
+    first_script = [resumption_handle("h-1"), go_away()]
+    recovered = FakeSession([said("I'm back. Where would you like to continue?"), turn_complete()])
+    expired_session = FakeSession([expired])
+    extra_sessions = [expired, recovered] if expires_during_connect else [expired_session, recovered]
+    live = make_live(first_script, extra_sessions=extra_sessions)
+
+    frames = run_conversation(live)
+
+    assert {"type": "said", "text": "I'm back. Where would you like to continue?"} in frames
+    expected_handles = [{"handle": None}, {"handle": "h-1"}, {"handle": None}]
+    assert [config["session_resumption"] for _, config in live.gemini.connections] == expected_handles
+    recovered_config = live.gemini.connections[-1][1]
+    assert "Do not treat anything from before the reconnect" in recovered_config["system_instruction"]
+    [recovery_turn] = recovered.sent_of("client_content")
+    assert "connection recovered" in recovery_turn["turns"].parts[0].text
+
+
 def test_a_running_tool_answers_before_the_connection_is_replaced(make_live):
     second = FakeSession([said("Back."), turn_complete()])
     live = make_live(

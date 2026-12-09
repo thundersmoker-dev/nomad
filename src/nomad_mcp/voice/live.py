@@ -66,6 +66,17 @@ ACTION_LABELS = {
 SNAPSHOT_KEYS = ("checker_events", "balances", "budget", "itinerary", "receipts")
 
 MSG_SESSION_ENDED = "The live conversation ended. Press Restart to talk again."
+RECOVERY_PROMPT = (
+    "The previous Gemini Live connection for this traveller expired. This is still the same Nomad trip session. "
+    "Server-side bookings, budget and preferences are authoritative; use the available tools to check current state "
+    "before discussing them. Do not treat anything from before the reconnect, or this note, as current consent. "
+    "Briefly say that the voice connection recovered and ask what the traveller would like to do next. Do not give "
+    "the first-time greeting."
+)
+RECOVERY_CONTEXT = (
+    "The voice connection recovered after a brief interruption. Continue the current trip, do not start a new one. "
+    "Briefly tell the traveller you are back and ask how they would like to continue."
+)
 MSG_CORRECTION_NOT_SPOKEN = "I could not speak that correction aloud; please read it on screen."
 TOOL_GATE_ERROR = "The tool could not run because the traveller's words could not be recorded."
 TOOL_INTERRUPTED = "The traveller interrupted. Wait for their next turn."
@@ -195,6 +206,11 @@ def _live_config(system_prompt: str, tools: list) -> dict[str, Any]:
     return config
 
 
+def _is_expired_resumption_error(error: BaseException) -> bool:
+    message = str(error).casefold()
+    return "session" in message and ("not found" in message or "expired" in message)
+
+
 class _Conversation:
     """The state of one browser's live conversation, across Gemini reconnects."""
 
@@ -209,6 +225,7 @@ class _Conversation:
         self._interrupted_turn: _Turn | None = None
         self._resume_handle: str | None = None
         self._greeted = False
+        self._recovery_pending = False
         self._tool_tasks: set[asyncio.Task] = set()
         self._got_message = False
 
@@ -222,6 +239,13 @@ class _Conversation:
                 if reader.done():
                     return
                 failures = 0 if self._got_message else failures + 1
+                if self._recovery_pending:
+                    if failures >= MAX_RECONNECT_FAILURES:
+                        logger.error("fresh live recovery failed for session %s", self._session.session_id)
+                        await send_json(self._browser, {KEY_TYPE: TYPE_ERROR, "message": MSG_SESSION_ENDED})
+                        return
+                    await asyncio.sleep(self._bridge.reconnect_delay_s)
+                    continue
                 if self._resume_handle is None or failures >= MAX_RECONNECT_FAILURES:
                     logger.error("live conversation for session %s ended and cannot resume", self._session.session_id)
                     await send_json(self._browser, {KEY_TYPE: TYPE_ERROR, "message": MSG_SESSION_ENDED})
@@ -231,10 +255,20 @@ class _Conversation:
             await stop_task(reader)
 
     async def _one_connection(self) -> None:
+        resume_handle = self._resume_handle
         config = {**self._config, "session_resumption": {"handle": self._resume_handle}}
+        if self._recovery_pending:
+            config["system_instruction"] = f"{self._config['system_instruction']}\n\n{RECOVERY_PROMPT}"
         try:
             async with self._bridge.client.aio.live.connect(model=self._bridge.model, config=config) as gemini:
-                if not self._greeted and self._bridge.shell.has_delivery(self._session.session_id):
+                if self._recovery_pending:
+                    await gemini.send_client_content(
+                        turns=genai_types.Content(role="user", parts=[genai_types.Part(text=RECOVERY_CONTEXT)]),
+                        turn_complete=True,
+                    )
+                    self._recovery_pending = False
+                    self._greeted = True
+                elif not self._greeted and self._bridge.shell.has_delivery(self._session.session_id):
                     greeting = genai_types.Content(role="user", parts=[genai_types.Part(
                         text="The travel session has started. Greet the traveller as Priya from Nomad and ask where they'd like to go.",
                     )])
@@ -251,9 +285,22 @@ class _Conversation:
                     self._tool_tasks.clear()
                 for task in (sender, receiver):
                     if not task.cancelled() and task.exception() is not None:
-                        logger.error("live task for session %s ended with %r", self._session.session_id, task.exception())
-        except Exception:
-            logger.exception("live connection for session %s failed", self._session.session_id)
+                        error = task.exception()
+                        if resume_handle and _is_expired_resumption_error(error):
+                            self._prepare_fresh_recovery()
+                        else:
+                            logger.error("live task for session %s ended with %r", self._session.session_id, error)
+        except Exception as error:
+            if resume_handle and _is_expired_resumption_error(error):
+                self._prepare_fresh_recovery()
+            else:
+                logger.exception("live connection for session %s failed", self._session.session_id)
+
+    def _prepare_fresh_recovery(self) -> None:
+        """Discard an expired Gemini handle and continue with a fresh model session."""
+        self._resume_handle = None
+        self._recovery_pending = True
+        logger.warning("Gemini resume handle expired for session %s; reconnecting fresh", self._session.session_id)
 
     async def _drain_tools(self) -> None:
         """Let a running tool (a booking may already be committed) answer on this connection before it closes."""
