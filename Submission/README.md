@@ -2,9 +2,8 @@
 
 ## Required files
 
-- [Nomad Pitch.pdf](Nomad%20Pitch.pdf) is the eight-slide pitch deck covering the problem, solution, approach and impact. [Editable PowerPoint](Nomad%20Pitch.pptx) is included.
+- [Nomad Pitch.pptx](Nomad%20Pitch.pptx) is the eight-slide pitch deck covering the problem, solution, approach and impact.
 - [nomad-mcp.json](nomad-mcp.json) configures the hosted MCP server at `https://nomad-vg.onrender.com/mcp` using Streamable HTTP. No API key is required.
-- [Nomad Abstract.md](Nomad%20Abstract.md) describes the project and technical approach.
 
 ## Connect Claude
 
@@ -20,7 +19,6 @@ The MCP endpoint completed an initialize handshake and returned its tool list ov
 
 - [Nomad Business One-Pager](Nomad%20Business%20One-Pager.png) presents the market opportunity, proposed hotel referral model and staged go-to-market plan.
 - [Nomad Product Summary](<Nomad_ Product Summary.pdf>) explains the product capabilities and roadmap.
-- [Nomad Architecture](Nomad%20Architecture.png) diagrams the server, agent, traveler and booking-integrity boundaries.
 - [Nomad Product Teaser](Nomad%20Product%20Teaser.mp4) is the 29-second motion teaser.
 - [Nomad in Action](Nomad%20in%20Action.mp4) shows a Bengaluru–Melbourne voice session through flight comparison, simulated booking, cancellation, budget reconciliation and itinerary email.
 
